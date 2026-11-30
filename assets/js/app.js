@@ -2006,8 +2006,10 @@
       '<p class="kepala-sub">' + (t.ketua ? "Ketua: " + esc(t.ketua) : "Ketua belum diatur") + (t.singkat ? " · " + esc(t.singkat) : "") + "</p></div>" +
       '<div class="monev-alat">' + (url ? '<a class="tombol" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic("pencil") + "Perbarui di spreadsheet</a>" : "") +
       '<button class="tombol hantu kecil" type="button" data-aksi="monev-csv" data-id="' + esc(t.id) + '">' + ic("download") + "Unduh CSV</button>" +
-      (peranMin("pengelola") && t.format !== "lengkap"
-        ? '<button class="tombol hantu kecil" type="button" data-aksi="monev-format" data-id="' + esc(t.id) + '">' + ic("cycle") + "Ubah ke format lengkap</button>"
+      (peranMin("pengelola")
+        ? '<button class="tombol hantu kecil" type="button" data-aksi="monev-format" data-id="' + esc(t.id) + '" data-format="' + (t.format === "lengkap" ? "lengkap" : "ringkas") + '"' +
+          (t.format === "lengkap" ? ' title="Pasang ulang rumus kolom Belum, % Realisasi, dan % Approved di tab ini"' : "") + ">" + ic("cycle") +
+          (t.format === "lengkap" ? "Perbaiki rumus" : "Ubah ke format lengkap") + "</button>"
         : "") + "</div></div></div></section>" +
       '<div class="bungkus isi-halaman">' +
       '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Capaian tim</span><h2>' + p + "%</h2>" +
@@ -2065,16 +2067,20 @@
       tombol.setAttribute("data-yakin", "1");
       tombol.classList.add("yakin");
       setTimeout(function () { tombol.removeAttribute("data-yakin"); tombol.classList.remove("yakin"); }, 5000);
-      toast("Kolom tab ini akan ditulis ulang. Klik sekali lagi untuk lanjut.", "alert");
+      toast(tombol.getAttribute("data-format") === "lengkap"
+        ? "Rumus kolom Belum dan persen akan dipasang ulang. Klik sekali lagi untuk lanjut."
+        : "Kolom tab ini akan ditulis ulang. Klik sekali lagi untuk lanjut.", "alert");
       return;
     }
     var label = tombol.textContent;
-    tombol.disabled = true; tombol.textContent = "Mengubah…";
+    tombol.disabled = true; tombol.textContent = "Memproses…";
     panggil("monevFormat", { tim: id }).then(function (res) {
       var d = res.data || res;
       M.data = d.data || d;
       renderRute();
-      toast(res.diubah ? "Kolom tab diubah ke format lengkap" : "Tab ini sudah format lengkap", "check");
+      toast(res.diubah ? "Kolom tab diubah ke format lengkap"
+        : res.dirapikan ? "Rumus kolom Belum dan persen sudah diperbaiki"
+        : "Tidak ada yang perlu diubah di tab ini", "check");
     }, function (err) {
       tombol.disabled = false; tombol.textContent = label;
       toast((err && err.message) || "Gagal mengubah format tab.", "alert");

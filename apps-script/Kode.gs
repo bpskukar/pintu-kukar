@@ -1313,15 +1313,12 @@ function monevSiapkanTab_(ss, t) {
     if (lengkap) {
       var isiL = MONEV_CONTOH_LENGKAP[t.id] || [];
       if (isiL.length) {
+        var pm = monevPemisah_(ss);
         sh.getRange(2, 1, isiL.length, kolom.length).setValues(isiL.map(function (r, i) {
-          var b = i + 2;
-          return [i + 1, r[0], r[1], r[2], r[3], r[4],
-            '=IF(E' + b + '="","",E' + b + '-F' + b + ')',
-            '=IF(OR(E' + b + '="",E' + b + '=0),"",F' + b + '/E' + b + ')',
-            r[5],
-            '=IF(OR(I' + b + '="",E' + b + '="",E' + b + '=0),"",I' + b + '/E' + b + ')',
-            r[6]];
+          var rm = monevRumusBaris_(i + 2, pm);
+          return [i + 1, r[0], r[1], r[2], r[3], r[4], rm.belum, rm.persen, r[5], rm.approved, r[6]];
         }));
+        monevFormatPersen_(sh, isiL.length);
         diisi = true;
       }
     } else {
@@ -1393,7 +1390,50 @@ function monevPetaKolom_(header) {
   return peta;
 }
 
+/* Rumus kolom bantu format lengkap (Belum, % Realisasi, % Approved).
+   Pemisah argumen rumus mengikuti locale spreadsheet: en_US memakai koma,
+   locale Indonesia memakai titik koma. Rumus dengan pemisah yang salah tampil #ERROR!. */
+function monevPemisah_(ss) {
+  var kunci = 'rumusPemisah|' + ss.getId(), c = null, pakai = ';', sh = null;
+  try {
+    c = CacheService.getScriptCache();
+    var ada = c.get(kunci);
+    if (ada === ',' || ada === ';') return ada;
+  } catch (e) { c = null; }
+  try {
+    sh = ss.insertSheet('cek-rumus-' + Date.now());
+    sh.getRange(1, 1, 1, 1).setValues([['=IF(1=1,"a","b")']]);
+    try { SpreadsheetApp.flush(); } catch (e) { /* abaikan */ }
+    pakai = String(sh.getRange(1, 1, 1, 1).getDisplayValues()[0][0]) === 'a' ? ',' : ';';
+  } catch (e) {
+    try { pakai = /^en/i.test(ss.getSpreadsheetLocale()) ? ',' : ';'; } catch (e2) { pakai = ';'; }
+  } finally {
+    if (sh) { try { ss.deleteSheet(sh); } catch (e) { /* abaikan */ } }
+  }
+  if (c) { try { c.put(kunci, pakai, 21600); } catch (e) { /* abaikan */ } }
+  return pakai;
+}
+function monevRumusBaris_(b, p) {
+  return {
+    belum: '=IF(E' + b + '=""' + p + '""' + p + 'E' + b + '-F' + b + ')',
+    persen: '=IF(OR(E' + b + '=""' + p + 'E' + b + '=0)' + p + '""' + p + 'F' + b + '/E' + b + ')',
+    approved: '=IF(OR(I' + b + '=""' + p + 'E' + b + '=""' + p + 'E' + b + '=0)' + p + '""' + p + 'I' + b + '/E' + b + ')'
+  };
+}
+function monevFormatPersen_(sh, n) {
+  if (!(n > 0)) return;
+  try {
+    sh.getRange(2, 8, n, 1).setNumberFormat('0.00%');
+    sh.getRange(2, 10, n, 1).setNumberFormat('0.00%');
+  } catch (e) { /* abaikan */ }
+}
+/* Header format lengkap dengan urutan baku: Target di E, Realisasi di F, Approved di I. */
+function monevUrutanBaku_(peta) {
+  return peta.target === 4 && peta.realisasi === 5 && peta.approved === 8;
+}
+
 /* Ubah tab tim yang masih format ringkas menjadi format lengkap tanpa menghapus isinya.
+   Tab yang sudah lengkap: rumus kolom bantunya dipasang ulang (memperbaiki #ERROR!).
    b.tim = id tim, atau 'semua' untuk seluruh tim aktif. */
 function monevFormatTab_(u, b) {
   wajibPeran_(u, 'pengelola');
@@ -1404,7 +1444,8 @@ function monevFormatTab_(u, b) {
   var pilih = String(b.tim || '').replace(/[^\w-]/g, '').slice(0, 24);
   var tim = bacaTim_().filter(function (t) { return t.aktif && (pilih === 'semua' || t.id === pilih); });
   if (!tim.length) throw new Error('Tim tidak ditemukan.');
-  var diubah = 0, dilewati = 0;
+  var pm = monevPemisah_(ss);
+  var diubah = 0, dirapikan = 0, dilewati = 0;
   tim.forEach(function (t) {
     var tab = cfg.tab && cfg.tab[t.id];
     var sh = tab ? ss.getSheetByName(tab.nama) : null;
@@ -1412,13 +1453,38 @@ function monevFormatTab_(u, b) {
     var lebar = Math.max(sh.getLastColumn(), MONEV_KOLOM.length);
     var header = sh.getRange(1, 1, 1, lebar).getDisplayValues()[0];
     var peta = monevPetaKolom_(header);
-    if (peta.deadline > -1 && peta.approved > -1) { dilewati++; return; }   /* sudah lengkap */
     var jml = sh.getLastRow() - 1;
-    var lama = jml > 0 ? sh.getRange(2, 1, jml, lebar).getDisplayValues() : [];
+
+    if (peta.deadline > -1 && peta.approved > -1) {
+      /* sudah lengkap: pasang ulang rumus Belum, % Realisasi, % Approved */
+      if (jml < 1 || !monevUrutanBaku_(peta)) { dilewati++; return; }
+      var gh = [], j = [];
+      for (var i = 0; i < jml; i++) {
+        var rm = monevRumusBaris_(i + 2, pm);
+        gh.push([rm.belum, rm.persen]);
+        j.push([rm.approved]);
+      }
+      sh.getRange(2, 7, jml, 2).setValues(gh);
+      sh.getRange(2, 10, jml, 1).setValues(j);
+      monevFormatPersen_(sh, jml);
+      dirapikan++;
+      return;
+    }
+
+    /* Catatan yang ditulis di kolom tanpa judul (sesudah kolom Periode) ikut dipindah ke Keterangan. */
+    if (peta.keterangan < 0) {
+      var akhir = -1;
+      header.forEach(function (h, i) { if (String(h || '').trim()) akhir = i; });
+      if (akhir > -1 && akhir + 1 < header.length) peta.keterangan = akhir + 1;
+    }
+    var mentah = jml > 0 ? sh.getRange(2, 1, jml, lebar).getValues() : [];
     var isi = [];
-    lama.forEach(function (r) {
-      function ambil(i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }
-      if (!ambil(peta.nama)) return;
+    mentah.forEach(function (r) {
+      function ambil(i) {
+        if (i < 0 || r[i] == null) return '';
+        return typeof r[i] === 'string' ? r[i].trim() : r[i];
+      }
+      if (!String(ambil(peta.nama))) return;
       isi.push([ambil(peta.nama), ambil(peta.periode), ambil(peta.deadline), ambil(peta.target), ambil(peta.realisasi), ambil(peta.approved), ambil(peta.keterangan)]);
     });
     var lebarBaru = MONEV_KOLOM_LENGKAP.length;
@@ -1428,20 +1494,16 @@ function monevFormatTab_(u, b) {
     try { sh.setFrozenRows(1); } catch (e) { /* abaikan */ }
     if (isi.length) {
       sh.getRange(2, 1, isi.length, lebarBaru).setValues(isi.map(function (r, i) {
-        var b2 = i + 2;
-        return [i + 1, r[0], r[1], r[2], r[3], r[4],
-          '=IF(E' + b2 + '="","",E' + b2 + '-F' + b2 + ')',
-          '=IF(OR(E' + b2 + '="",E' + b2 + '=0),"",F' + b2 + '/E' + b2 + ')',
-          r[5],
-          '=IF(OR(I' + b2 + '="",E' + b2 + '="",E' + b2 + '=0),"",I' + b2 + '/E' + b2 + ')',
-          r[6]];
+        var rm = monevRumusBaris_(i + 2, pm);
+        return [i + 1, r[0], r[1], r[2], r[3], r[4], rm.belum, rm.persen, r[5], rm.approved, r[6]];
       }));
+      monevFormatPersen_(sh, isi.length);
     }
     diubah++;
   });
   try { CacheService.getScriptCache().remove('monevTim'); } catch (e) { /* abaikan */ }
-  catat_(u.nama || u.id, 'Ubah format tab monev', pilih + ' · ' + diubah + ' tab diubah, ' + dilewati + ' dilewati');
-  return { ok: true, diubah: diubah, dilewati: dilewati, data: monevTimData_(true) };
+  catat_(u.nama || u.id, 'Format tab monev', pilih + ' · ' + diubah + ' diubah, ' + dirapikan + ' rumus diperbaiki, ' + dilewati + ' dilewati');
+  return { ok: true, diubah: diubah, dirapikan: dirapikan, dilewati: dilewati, pemisah: pm, data: monevTimData_(true) };
 }
 
 function monevTimData_(segar) {
