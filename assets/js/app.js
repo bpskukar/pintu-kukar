@@ -133,15 +133,15 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { t.hidden = true; }, 3200);
   }
-  function salin(teks) {
-    function berhasil() { toast("Link disalin", "check"); }
+  function salin(teks, pesan) {
+    function berhasil() { toast(pesan || "Link disalin", "check"); }
     function manual() {
       var ta = document.createElement("textarea");
       ta.value = teks; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-1000px";
       document.body.appendChild(ta); ta.select();
       var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
       document.body.removeChild(ta);
-      if (ok) berhasil(); else window.prompt("Salin link ini:", teks);
+      if (ok) berhasil(); else window.prompt(pesan ? "Salin teks ini:" : "Salin link ini:", teks);
     }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(teks).then(berhasil, manual); else manual();
   }
@@ -526,6 +526,7 @@
     if ((m = h.match(/^#\/evaluasi\/([\w-]+)/))) return { nama: "evaluasi-isi", arg: m[1] };
     if (/^#\/evaluasi/.test(h)) return { nama: "evaluasi" };
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
+    if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
     if (/^#\/panduan/.test(h)) return { nama: "panduan" };
     if (/^#pd-/.test(h)) return { nama: "panduan", gulir: h.slice(1) };
@@ -1281,9 +1282,25 @@
     if (!n) return -1;
     return mesin.isiFolder(n).length;
   }
+  function stOto(th, bl) { var o = (ST.data.otomatis || {})[String(th)]; return o ? o[String(bl)] || null : null; }
+  function stIsiOto(o) {
+    if (o.jmlFolder == null) return "folder dari TU";
+    if (o.jmlFolder) return angka(o.jmlFolder) + " kegiatan" + (o.jmlBerkas ? " · " + angka(o.jmlBerkas) + " berkas" : "");
+    return o.jmlBerkas ? angka(o.jmlBerkas) + " berkas" : "masih kosong";
+  }
+  function stWaktu(t) {
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(String(t || ""));
+    return m ? (+m[3]) + " " + BULAN[+m[2] - 1].slice(0, 3) + " " + m[4] : "";
+  }
   function stKartuBulan(th, bl, id, kini, g) {
     var nama = ST.data.bulan[bl - 1], kunci = th + "-" + ("0" + bl).slice(-2);
-    var ini = kunci === kini, jml = id ? stJumlah(id) : -1;
+    var ini = kunci === kini, jml = id ? stJumlah(id) : -1, oto = stOto(th, bl);
+    if (oto) {
+      return '<div class="st-bulan oto' + (ini ? " kini" : "") + '">' +
+        '<a class="st-buka" href="' + esc(stUrl(oto.id)) + '" target="_blank" rel="noopener" title="Folder ' + esc(oto.nama) + ' di folder Surat Tugas TU"><span class="st-nama">' + esc(nama) + (ini ? ' <span class="pil baik">bulan ini</span>' : "") + "</span>" +
+        '<span class="st-ket">' + esc(stIsiOto(oto)) + "</span></a>" +
+        '<div class="st-aksi"><button class="ikon-kecil" type="button" data-aksi="salin" data-url="' + esc(stUrl(oto.id)) + '" title="Salin link ' + esc(nama) + '" aria-label="Salin link ' + esc(nama) + '">' + ic("copy") + "</button></div></div>";
+    }
     if (!id && g) {
       return '<div class="st-bulan grup' + (ini ? " kini" : "") + '">' +
         '<a class="st-buka" href="' + esc(stUrl(g.id)) + '" target="_blank" rel="noopener" title="' + esc(g.ket) + '"><span class="st-nama">' + esc(nama) + ' <span class="pil">grup WA</span></span>' +
@@ -1294,7 +1311,7 @@
     if (!id) {
       return '<div class="st-bulan kosong' + (ini ? " kini" : "") + '"><span class="st-nama">' + esc(nama) + "</span>" +
         '<span class="st-ket">belum ada folder</span>' +
-        (peranMin("pengelola") ? '<button class="tombol hantu kecil" type="button" data-aksi="st-atur" data-th="' + th + '" data-bl="' + bl + '">Atur</button>' : "") + "</div>";
+        (peranMin("pengelola") && !ST.data.sumber ? '<button class="tombol hantu kecil" type="button" data-aksi="st-atur" data-th="' + th + '" data-bl="' + bl + '">Atur</button>' : "") + "</div>";
     }
     return '<div class="st-bulan' + (ini ? " kini" : "") + '">' +
       '<a class="st-buka" href="' + esc(stUrl(id)) + '" target="_blank" rel="noopener"><span class="st-nama">' + esc(nama) + (ini ? ' <span class="pil baik">bulan ini</span>' : "") + "</span>" +
@@ -1302,37 +1319,90 @@
       '<div class="st-aksi"><button class="ikon-kecil" type="button" data-aksi="salin" data-url="' + esc(stUrl(id)) + '" title="Salin link ' + esc(nama) + '" aria-label="Salin link ' + esc(nama) + '">' + ic("copy") + "</button>" +
       (peranMin("pengelola") ? '<button class="ikon-kecil" type="button" data-aksi="st-atur" data-th="' + th + '" data-bl="' + bl + '" title="Ganti folder" aria-label="Ganti folder ' + esc(nama) + '">' + ic("pencil") + "</button>" : "") + "</div></div>";
   }
+  function stKepala(tab) {
+    var nBelum = PJ.data ? pjSemuaBelum().length : -1;
+    return '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>' +
+      (tab === "pencairan" ? '<a href="#/surat">Surat Tugas</a><span aria-hidden="true">/</span>Pencairan perjalanan' : "Surat Tugas") + "</p>" +
+      "<h1>Surat Tugas</h1><p class=\"kepala-sub\">" + (tab === "pencairan"
+        ? "Perjalanan dinas yang belum cair, per pegawai. Bahan untuk mengingatkan supaya SPJ segera diajukan, karena berkaitan dengan penyerapan anggaran."
+        : "Sejak 2026 surat tugas dan SPD tidak dicetak Tata Usaha. Berkasnya diunggah ke folder bulan berjalan di bawah ini, lalu dicetak sendiri oleh pegawai.") + "</p>" +
+      '<nav class="st-tab" aria-label="Bagian surat tugas">' +
+      '<a href="#/surat"' + (tab !== "pencairan" ? ' class="aktif" aria-current="page"' : "") + ">" + ic("folder") + "Folder bulanan</a>" +
+      '<a href="#/surat/pencairan"' + (tab === "pencairan" ? ' class="aktif" aria-current="page"' : "") + ">" + ic("wallet") + "Pencairan perjalanan" +
+      (nBelum > 0 ? ' <span class="st-tab-jml" title="Perjalanan belum cair">' + angka(nBelum) + "</span>" : "") + "</a></nav></div></section>";
+  }
   function renderSuratTugas() {
+    if (rute.arg === "pencairan") { renderPencairan(); return; }
     var v = $("#v-surat");
+    if (!PJ.data && !PJ.muat && !PJ.galat) pjMuat(function () { var t = $("#v-surat .st-tab"); if (t && rute.nama === "surat" && rute.arg !== "pencairan") renderSuratTugas(); });
     if (!ST.data) {
       if (ST.galat) v.innerHTML = '<div class="bungkus isi-halaman"><div class="kosong"><p>' + esc(ST.galat) + '</p><p><button class="tombol" type="button" data-aksi="st-ulang">Coba lagi</button></p></div></div>';
       else { v.innerHTML = '<div class="bungkus isi-halaman"><p class="gerbang-muat"><span class="putar" aria-hidden="true"></span>Memuat surat tugas…</p></div>'; stMuat(renderSuratTugas); }
       return;
     }
     var d = ST.data, kini = d.kini, thKini = kini.slice(0, 4), blKini = +kini.slice(5, 7);
-    var grup = stGrup(), gKini = grup[kini];
+    var grup = stGrup(), gKini = grup[kini], sumber = d.sumber || null, otoKini = stOto(thKini, blKini);
     var idKini = (d.tahun[thKini] || {})[String(blKini)] || "", dariGrup = false;
     if (!idKini && gKini) { idKini = gKini.id; dariGrup = true; }
     var jmlKini = idKini && !dariGrup ? stJumlah(idKini) : -1;
     var lama = (window.PINTU_SURAT_LAMA || []).slice().sort(function (a, b) { return b.tgl.localeCompare(a.tgl); });
     var belum = 0;
-    d.daftarTahun.forEach(function (th) { for (var i = 1; i <= 12; i++) if (!((d.tahun[String(th)] || {})[String(i)])) belum++; });
-
-    v.innerHTML =
-      '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Surat Tugas</p>' +
-      "<h1>Surat Tugas</h1><p class=\"kepala-sub\">Sejak 2026 surat tugas dan SPD tidak dicetak Tata Usaha. Berkasnya diunggah ke folder bulan berjalan di bawah ini, lalu dicetak sendiri oleh pegawai.</p></div></section>" +
-      '<div class="bungkus isi-halaman">' +
-      (idKini
-        ? '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Bulan berjalan</span><h2>' + esc(d.bulan[blKini - 1]) + " " + esc(thKini) + "</h2>" +
+    d.daftarTahun.forEach(function (th) { for (var i = 1; i <= 12; i++) if (!((d.tahun[String(th)] || {})[String(i)]) && !stOto(th, i)) belum++; });
+    /* folder bulan TU terakhir yang ada (untuk jeda sebelum folder bulan baru dibuat) */
+    var otoAkhir = null;
+    d.daftarTahun.forEach(function (th) { for (var i = 1; i <= 12; i++) { var o = stOto(th, i); if (o && (th + "-" + ("0" + i).slice(-2)) <= kini) otoAkhir = { o: o, th: th, bl: i }; } });
+    var urlSumber = sumber ? stUrl(sumber.id) : "";
+    var kotakKini;
+    if (otoKini) {
+      kotakKini = '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Bulan berjalan</span><h2>' + esc(d.bulan[blKini - 1]) + " " + esc(thKini) + "</h2>" +
+        "<p>" + (otoKini.jmlFolder ? "<b>" + angka(otoKini.jmlFolder) + "</b> folder kegiatan di dalamnya." : otoKini.jmlBerkas ? "<b>" + angka(otoKini.jmlBerkas) + "</b> berkas di dalamnya." : "Folder sudah dibuat TU, isinya belum ada.") +
+        " Diperbarui otomatis dari folder Surat Tugas TU.</p>" +
+        (otoKini.terbaru && otoKini.terbaru.length
+          ? '<ul class="st-terbaru" aria-label="Folder kegiatan terbaru">' + otoKini.terbaru.slice(0, 8).map(function (x) {
+              return '<li><a href="' + esc(stUrl(x.id)) + '" target="_blank" rel="noopener">' + ic("folder") + "<span>" + esc(x.nama) + "</span></a></li>";
+            }).join("") + "</ul>"
+          : "") + "</div>" +
+        '<div class="st-kini-aksi"><a class="tombol" href="' + esc(stUrl(otoKini.id)) + '" target="_blank" rel="noopener">' + ic("folder") + "Buka folder bulan ini</a>" +
+        '<button class="tombol hantu" type="button" data-aksi="salin" data-url="' + esc(stUrl(otoKini.id)) + '">' + ic("copy") + "Salin link</button></div></section>";
+    } else if (sumber && !idKini) {
+      kotakKini = '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Bulan berjalan</span><h2>' + esc(d.bulan[blKini - 1]) + " " + esc(thKini) + "</h2>" +
+        "<p>" + (sumber.galat
+          ? "Daftar folder dari TU sedang tidak bisa dibaca. Folder Surat Tugas tetap bisa dibuka langsung."
+          : "TU belum membuat folder <b>" + esc(d.bulan[blKini - 1]) + "</b> di folder Surat Tugas. Begitu dibuat, folder itu muncul di sini dengan sendirinya.") + "</p></div>" +
+        '<div class="st-kini-aksi">' +
+        (otoAkhir ? '<a class="tombol" href="' + esc(stUrl(otoAkhir.o.id)) + '" target="_blank" rel="noopener">' + ic("folder") + "Buka folder " + esc(d.bulan[otoAkhir.bl - 1]) + "</a>" : "") +
+        '<a class="tombol hantu" href="' + esc(urlSumber) + '" target="_blank" rel="noopener">' + ic("folder") + "Buka folder Surat Tugas</a></div></section>";
+    } else if (idKini) {
+      kotakKini = '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Bulan berjalan</span><h2>' + esc(d.bulan[blKini - 1]) + " " + esc(thKini) + "</h2>" +
           "<p>" + (dariGrup
             ? "Tautan dari grup WhatsApp, dibagikan " + esc(stTanggal(gKini.tgl)) + "." + (peranMin("pengelola") ? " Folder bulanan PINTU untuk bulan ini belum dibuat." : "")
             : jmlKini < 0 ? "Folder siap. Daftar isinya muncul di PINTU setelah pembaruan berikutnya." : jmlKini ? "<b>" + angka(jmlKini) + "</b> berkas di dalamnya." : "Belum ada berkas bulan ini.") + "</p></div>" +
           '<div class="st-kini-aksi"><a class="tombol" href="' + esc(stUrl(idKini)) + '" target="_blank" rel="noopener">' + ic("folder") + "Buka folder bulan ini</a>" +
-          '<button class="tombol hantu" type="button" data-aksi="salin" data-url="' + esc(stUrl(idKini)) + '">' + ic("copy") + "Salin link untuk TU</button></div></section>"
-        : '<section class="kosong"><p><b>Folder bulan ini belum ada.</b></p><p>' +
-          (peranMin("pengelola") ? "Klik tombol di bawah untuk membuat folder bulanan 2026 dan 2027 sekaligus." : "Hubungi admin untuk menyiapkan foldernya.") + "</p>" +
-          (peranMin("pengelola") ? '<p class="kosong-aksi"><button class="tombol" type="button" data-aksi="st-siapkan">Siapkan folder 2026 &amp; 2027</button></p>' : "") + "</section>") +
-      (peranMin("pengelola") && idKini && belum
+          '<button class="tombol hantu" type="button" data-aksi="salin" data-url="' + esc(stUrl(idKini)) + '">' + ic("copy") + "Salin link untuk TU</button></div></section>";
+    } else {
+      kotakKini = '<section class="kosong"><p><b>Folder bulan ini belum ada.</b></p><p>' +
+          (peranMin("pengelola") ? "Klik tombol di bawah untuk membuat folder bulanan 2026 dan 2027 sekaligus, atau tempel link folder induk Surat Tugas milik TU." : "Hubungi admin untuk menyiapkan foldernya.") + "</p>" +
+          (peranMin("pengelola") ? '<p class="kosong-aksi"><button class="tombol" type="button" data-aksi="st-siapkan">Siapkan folder 2026 &amp; 2027</button> <button class="tombol hantu" type="button" data-aksi="st-sumber">Pakai folder induk TU</button></p>' : "") + "</section>";
+    }
+    var panelSumber = sumber
+      ? '<p class="st-catatan st-sumber">' + ic(sumber.galat ? "alert" : "cycle") + "<span>" +
+          (sumber.galat && peranMin("pengelola")
+            ? esc(sumber.galat)
+            : 'Daftar bulan diperbarui otomatis dari folder <a href="' + esc(urlSumber) + '" target="_blank" rel="noopener">' + esc(sumber.nama || "Surat Tugas") + "</a> milik TU" + (sumber.diperiksa ? " · diperiksa " + esc(stWaktu(sumber.diperiksa)) : "") + ".") +
+          "</span>" +
+          (peranMin("pengelola")
+            ? '<span class="st-sumber-aksi"><button class="tombol hantu kecil" type="button" data-aksi="st-periksa">' + ic("cycle") + "Periksa sekarang</button>" +
+              '<button class="tombol hantu kecil" type="button" data-aksi="st-sumber">' + ic("pencil") + "Ganti folder induk</button></span>"
+            : "") + "</p>"
+      : "";
+
+    var nPj = PJ.data ? pjSemuaBelum().length : 0;
+    v.innerHTML = stKepala("folder") +
+      '<div class="bungkus isi-halaman">' +
+      kotakKini + panelSumber +
+      (nPj ? '<a class="pj-ajak" href="#/surat/pencairan">' + ic("wallet") + "<span><b>" + angka(nPj) + " perjalanan dinas belum cair</b>" +
+        "<small>Lihat per pegawai, berapa lama, nomor FP, dan folder surat tugasnya.</small></span>" + ic("arrowR") + "</a>" : "") +
+      (peranMin("pengelola") && !sumber && idKini && belum
         ? '<p class="st-catatan">' + belum + " bulan belum punya folder. " +
           '<button class="tombol hantu kecil" type="button" data-aksi="st-siapkan">Lengkapi sekarang</button></p>'
         : "") +
@@ -1342,13 +1412,18 @@
         return '<section class="st-tahun"><h2>' + th + "</h2><div class=\"st-grid\">" + isi + "</div></section>";
       }).join("") +
       (lama.length
-        ? '<section class="st-arsip"><h2>Arsip tautan lama</h2><p class="st-arsip-ket">Semua folder yang pernah dibagikan di grup WhatsApp sepanjang 2026. Yang terakhir dipakai pada tiap bulan juga sudah dipasang di kartu bulan di atas, ditandai <b>grup WA</b>.</p><ul class="st-arsip-daftar">' +
+        ? '<section class="st-arsip"><h2>Arsip tautan lama</h2><p class="st-arsip-ket">Semua folder yang pernah dibagikan di grup WhatsApp sepanjang 2026.' +
+          (Object.keys(grup).some(function (k) { return !stOto(k.slice(0, 4), +k.slice(5, 7)) && !((d.tahun[k.slice(0, 4)] || {})[String(+k.slice(5, 7))]); })
+            ? " Yang terakhir dipakai pada tiap bulan juga sudah dipasang di kartu bulan di atas, ditandai <b>grup WA</b>." : "") +
+          '</p><ul class="st-arsip-daftar">' +
           lama.map(function (x) {
             var t = x.tgl.split("-");
             return "<li><a href=\"" + esc(x.url) + '" target="_blank" rel="noopener">' + ic("folder") + "<span><b>" + esc(x.ket) + "</b><small>dibagikan " + (+t[2]) + " " + BULAN[+t[1] - 1] + " " + t[0] + "</small></span></a></li>";
           }).join("") + "</ul></section>"
         : "") +
-      '<p class="st-catatan">Folder ini milik Google Drive akun kantor. Pengaturan siapa yang boleh membukanya diatur di Google Drive, bukan dari PINTU.</p></div>';
+      '<p class="st-catatan">' + (sumber
+        ? "Folder surat tugas milik TU di Google Drive. Siapa yang boleh membukanya diatur di Google Drive oleh pemilik folder, bukan dari PINTU."
+        : "Folder ini milik Google Drive akun kantor. Pengaturan siapa yang boleh membukanya diatur di Google Drive, bukan dari PINTU.") + "</p></div>";
   }
   function stSiapkan(tombol) {
     var label = tombol.textContent;
@@ -1359,6 +1434,295 @@
     }, function (err) {
       tombol.disabled = false; tombol.textContent = label;
       toast(err.message, "alert");
+    });
+  }
+  /* =================================================================
+     PENCAIRAN PERJALANAN DINAS
+     Sumber: rekap perjadin dari TU (dibaca backend). Realisasi kosong/0 = belum cair.
+     ================================================================= */
+  var PJ = { data: null, muat: false, galat: "", q: "", urut: "banyak", semua: false, bulan: "", buka: {} };
+  function pjMuat(lanjut, segar) {
+    if (PJ.muat) return;
+    PJ.muat = true; PJ.galat = "";
+    panggil("pencairan", segar ? { segar: true } : {}).then(function (res) { PJ.muat = false; PJ.data = res; lanjut(); },
+      function (err) {
+        PJ.muat = false;
+        PJ.galat = (err && err.message) || "Gagal memuat rekap perjalanan dinas.";
+        if (/Aksi tidak dikenal/i.test(PJ.galat)) PJ.galat = "Apps Script masih versi lama. Admin perlu menempel Kode.gs terbaru lalu Terapkan → Kelola deployment → Versi baru.";
+        lanjut();
+      });
+  }
+  function pjSemuaBelum() { var a = []; ((PJ.data && PJ.data.pegawai) || []).forEach(function (p) { a = a.concat(p.belum); }); return a; }
+  function pjTgl(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function pjHari(ymd) {
+    var d = pjTgl(ymd); if (!d) return null;
+    var kini = new Date(); kini.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((kini - d) / 86400000));
+  }
+  function pjTglTeks(ymd) { var d = pjTgl(ymd); return d ? d.getDate() + " " + BULAN[d.getMonth()] + " " + d.getFullYear() : "—"; }
+  function pjRentang(x) {
+    var a = pjTgl(x.mulai), b = pjTgl(x.selesai);
+    if (!a) return "—";
+    if (!b || +a === +b) return pjTglTeks(x.mulai);
+    if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) return a.getDate() + "–" + pjTglTeks(x.selesai);
+    return pjTglTeks(x.mulai) + " – " + pjTglTeks(x.selesai);
+  }
+  function pjBulanTeks(ym) { var m = /^(\d{4})-(\d{2})/.exec(ym || ""); return m ? ST_BULAN_PANJANG[+m[2] - 1] + " " + m[1] : ""; }
+  var ST_BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  function pjTingkat(h) { return h == null ? "jalan" : h > 60 ? "lewat" : h > 30 ? "dekat" : "jalan"; }
+  function pjNamaSaya(p) {
+    if (!S.saya || !S.saya.nama) return false;
+    var a = String(S.saya.nama).split(",")[0].toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    var b = String(p.nama).toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    return a.length > 3 && (a === b || b.indexOf(a + " ") === 0 || a.indexOf(b + " ") === 0);
+  }
+  /* baris yang tampil untuk satu pegawai, sesuai saringan bulan + kata kunci */
+  function pjBaris(p) {
+    var q = PJ.q.toLowerCase().trim(), namaKena = q && p.nama.toLowerCase().indexOf(q) > -1;
+    return p.belum.filter(function (x) {
+      if (PJ.bulan && (x.mulai || "").slice(0, 7) !== PJ.bulan) return false;
+      if (!q || namaKena) return true;
+      return (x.ket + " " + x.fp + " " + x.status + " " + (x.folder || []).map(function (f) { return f.nama; }).join(" ")).toLowerCase().indexOf(q) > -1;
+    });
+  }
+  function pjTertua(baris) { var t = null; baris.forEach(function (x) { var h = pjHari(x.selesai || x.mulai); if (h != null && (t == null || h > t)) t = h; }); return t; }
+  function pjFolderHtml(x) {
+    if (x.folder && x.folder.length) {
+      return x.folder.map(function (f, i) {
+        return '<a class="pj-folder" href="' + esc(stUrl(f.id)) + '" target="_blank" rel="noopener" title="Perkiraan folder surat tugas dari nama kegiatan dan bulan">' + ic("folder") + "<span>" + esc(f.nama) + "</span></a>";
+      }).join("") + '<small class="pj-kira" title="Nomor surat tugas tidak ada di rekap; folder ditebak dari nama kegiatan dan bulan perjalanan">perkiraan</small>';
+    }
+    if (x.folderBulan) return '<a class="pj-folder" href="' + esc(stUrl(x.folderBulan)) + '" target="_blank" rel="noopener">' + ic("folder") + "<span>Folder " + esc(pjBulanTeks(x.mulai)) + "</span></a>";
+    return '<span class="muted">' + esc(pjBulanTeks(x.mulai) || "—") + "</span>";
+  }
+  function pjTabel(baris) {
+    return '<div class="tabel-gulir"><table class="tabel pj-tabel"><thead><tr><th>Tanggal perjalanan</th><th>Kegiatan</th><th>Nomor FP</th><th>Status SPJ</th><th class="ka">Belum cair</th><th>Surat tugas</th></tr></thead><tbody>' +
+      baris.map(function (x) {
+        var h = pjHari(x.selesai || x.mulai), tk = pjTingkat(h);
+        return '<tr class="pj-' + tk + '"><td class="pj-tgl">' + esc(pjRentang(x)) + '</td><td class="pj-keg">' + esc(x.ket) + (x.tipe ? "<small>" + esc(x.tipe) + "</small>" : "") + "</td>" +
+          '<td class="pj-fp"><button class="pj-fp-salin" type="button" data-aksi="pj-salin-fp" data-fp="' + esc(x.fp) + '" title="Salin nomor FP">' + esc(x.fp) + "</button></td>" +
+          '<td class="pj-status"><span class="pil' + (/belum/i.test(x.status) ? " st-dekat" : "") + '">' + esc(x.status) + "</span></td>" +
+          '<td class="ka pj-lama"><span class="pil st-' + tk + '">' + (h == null ? "—" : angka(h) + " hari") + "</span></td>" +
+          '<td class="pj-st">' + pjFolderHtml(x) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function pjItem(p, buka) {
+    var baris = pjBaris(p), tua = pjTertua(baris), tk = pjTingkat(tua), persenCair = p.total ? Math.round(p.cair / p.total * 100) : 0;
+    if (!baris.length) {
+      return '<div class="pj-item kosong"><span class="pj-nama"><b>' + esc(p.nama) + "</b><small>" + angka(p.total) + " perjalanan · semua sudah cair</small></span>" +
+        '<span class="pil baik">' + ic("check") + "beres</span></div>";
+    }
+    return '<details class="pj-item pj-' + tk + (pjNamaSaya(p) ? " saya" : "") + '" data-tab="' + esc(p.tab) + '"' + (buka ? " open" : "") + ">" +
+      "<summary>" +
+      '<span class="pj-nama"><b>' + esc(p.nama) + (pjNamaSaya(p) ? ' <span class="pil baik">Anda</span>' : "") + "</b>" +
+      "<small>" + angka(p.total) + " perjalanan · " + angka(p.cair) + " cair</small></span>" +
+      '<span class="pj-jml"><b>' + angka(baris.length) + "</b><small>belum cair</small></span>" +
+      '<span class="pj-tua"><span class="pil st-' + tk + '">' + (tua == null ? "—" : "paling lama " + angka(tua) + " hari") + "</span></span>" +
+      '<span class="pj-bar" title="' + persenCair + '% perjalanan sudah cair"><span style="width:' + persenCair + '%"></span></span>' +
+      '<span class="pj-buka" aria-hidden="true">' + ic("down") + "</span></summary>" +
+      '<div class="pj-isi">' + pjTabel(baris) +
+      '<div class="pj-isi-aksi"><button class="tombol hantu kecil" type="button" data-aksi="pj-salin" data-tab="' + esc(p.tab) + '">' + ic("copy") + "Salin pesan pengingat</button>" +
+      "<small>Tempel ke WhatsApp yang bersangkutan.</small></div></div></details>";
+  }
+  function pjDaftarHtml() {
+    var peg = ((PJ.data && PJ.data.pegawai) || []).slice();
+    var info = peg.map(function (p) { var b = pjBaris(p); return { p: p, n: b.length, tua: pjTertua(b) }; });
+    var q = PJ.q.trim().toLowerCase();
+    info = info.filter(function (x) {
+      if (x.n) return true;
+      if (!PJ.semua || PJ.bulan) return false;
+      return !q || x.p.nama.toLowerCase().indexOf(q) > -1;
+    });
+    info.sort(function (a, b) {
+      if (PJ.urut === "nama") return a.p.nama.localeCompare(b.p.nama, "id");
+      if (PJ.urut === "lama") return ((b.tua || -1) - (a.tua || -1)) || (b.n - a.n);
+      return (b.n - a.n) || ((b.tua || -1) - (a.tua || -1));
+    });
+    if (!info.length) return '<div class="kosong"><p>' + (q || PJ.bulan ? "Tidak ada perjalanan belum cair yang cocok dengan saringan ini." : "Semua perjalanan dinas sudah cair.") + "</p></div>";
+    return info.map(function (x) { return pjItem(x.p, !!PJ.buka[x.p.tab] || (!!q && x.n > 0 && info.length <= 3)); }).join("");
+  }
+  function pjSaring() {
+    var d = $("#pj-daftar"); if (!d) return;
+    d.innerHTML = pjDaftarHtml();
+    var tot = 0, org = 0;
+    ((PJ.data && PJ.data.pegawai) || []).forEach(function (p) { var n = pjBaris(p).length; tot += n; if (n) org++; });
+    var ket = $("#pj-hasil");
+    if (ket) ket.textContent = (PJ.q || PJ.bulan) ? angka(tot) + " perjalanan dari " + angka(org) + " pegawai cocok dengan saringan" : "";
+    document.querySelectorAll("#v-surat [data-aksi='pj-bulan']").forEach(function (b) {
+      var aktif = (b.getAttribute("data-bulan") || "") === PJ.bulan;
+      b.classList.toggle("aktif", aktif); b.setAttribute("aria-pressed", aktif ? "true" : "false");
+    });
+  }
+  function pjDiubahTeks(t) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/.exec(String(t || ""));
+    return m ? (+m[3]) + " " + ST_BULAN_PANJANG[+m[2] - 1] + " " + m[1] + (m[4] ? " pukul " + m[4] : "") : "";
+  }
+  function renderPencairan() {
+    var v = $("#v-surat");
+    if (!PJ.data) {
+      if (PJ.galat) v.innerHTML = stKepala("pencairan") + '<div class="bungkus isi-halaman"><div class="kosong"><p>' + esc(PJ.galat) + '</p><p><button class="tombol" type="button" data-aksi="pj-ulang">Coba lagi</button></p></div></div>';
+      else { v.innerHTML = stKepala("pencairan") + '<div class="bungkus isi-halaman"><p class="gerbang-muat"><span class="putar" aria-hidden="true"></span>Membaca rekap perjalanan dinas dari TU…</p></div>'; pjMuat(renderPencairan); }
+      return;
+    }
+    var d = PJ.data, s = d.sumber, peg = d.pegawai || [];
+    var semua = pjSemuaBelum(), tot = 0, cair = 0, org = 0, lewat = 0, tua = null, tuaX = null, perBulan = {};
+    peg.forEach(function (p) { tot += p.total; cair += p.cair; if (p.belum.length) org++; });
+    semua.forEach(function (x) {
+      var h = pjHari(x.selesai || x.mulai);
+      if (h != null && h > 30) lewat++;
+      if (h != null && (tua == null || h > tua)) { tua = h; tuaX = x; }
+      var ym = (x.mulai || "").slice(0, 7); if (ym) perBulan[ym] = (perBulan[ym] || 0) + 1;
+    });
+    var bulanUrut = Object.keys(perBulan).sort(), maks = 0;
+    bulanUrut.forEach(function (k) { if (perBulan[k] > maks) maks = perBulan[k]; });
+    var punyaSaya = peg.filter(pjNamaSaya)[0];
+    var sumberHtml = s
+      ? '<p class="st-catatan st-sumber">' + ic(s.galat ? "alert" : "sheet") + "<span>" +
+          (s.galat ? esc(s.galat)
+            : 'Sumber: <a href="https://drive.google.com/file/d/' + esc(s.id) + '/view" target="_blank" rel="noopener">' + esc(s.nama || "rekap perjalanan dinas") + "</a> dari TU" +
+              (s.diubah ? " · terakhir diperbarui TU <b>" + esc(pjDiubahTeks(s.diubah)) + "</b>. Status pencairan mengikuti tanggal itu." : ".")) + "</span>" +
+          (peranMin("pengelola")
+            ? '<span class="st-sumber-aksi"><button class="tombol hantu kecil" type="button" data-aksi="pj-periksa">' + ic("cycle") + "Periksa sekarang</button>" +
+              '<button class="tombol hantu kecil" type="button" data-aksi="pj-sumber">' + ic("pencil") + "Ganti file rekap</button></span>" : "") + "</p>"
+      : '<p class="st-catatan">' + ic("info") + "<span>Rekap perjalanan dinas belum dipasang.</span>" +
+          (peranMin("pengelola") ? '<button class="tombol hantu kecil" type="button" data-aksi="pj-sumber">Pasang file rekap</button>' : "") + "</p>";
+
+    v.innerHTML = stKepala("pencairan") +
+      '<div class="bungkus isi-halaman">' +
+      (s && !s.galat
+        ? '<section class="monev-kpi pj-kpi">' +
+            '<div class="kpi kurang"><span class="kpi-angka">' + angka(semua.length) + '</span><span class="kpi-label">perjalanan belum cair</span><small>dari ' + angka(tot) + " perjalanan, " + angka(cair) + " sudah cair</small></div>" +
+            '<div class="kpi sedang"><span class="kpi-angka">' + angka(org) + '</span><span class="kpi-label">pegawai perlu diingatkan</span><small>dari ' + angka(peg.length) + " pegawai di rekap</small></div>" +
+            '<div class="kpi kurang"><span class="kpi-angka">' + angka(lewat) + '</span><span class="kpi-label">lebih dari 30 hari</span><small>dihitung dari tanggal perjalanan selesai</small></div>' +
+            '<div class="kpi"><span class="kpi-angka">' + (tua == null ? "—" : angka(tua) + " hari") + '</span><span class="kpi-label">paling lama belum cair</span><small>' + (tuaX ? esc(pjBulanTeks(tuaX.mulai)) + " · " + esc(tuaX.ket).slice(0, 60) : "") + "</small></div>" +
+          "</section>" +
+          (bulanUrut.length
+            ? '<section class="pj-bulan"><h2>Belum cair menurut bulan perjalanan</h2><div class="pj-bulan-baris" role="group" aria-label="Saring menurut bulan">' +
+                '<button type="button" class="pj-bln' + (PJ.bulan ? "" : " aktif") + '" data-aksi="pj-bulan" data-bulan="" aria-pressed="' + (PJ.bulan ? "false" : "true") + '"><span class="pj-bln-nama">Semua</span><span class="pj-bln-jml">' + angka(semua.length) + "</span></button>" +
+                bulanUrut.map(function (k) {
+                  var tinggi = Math.max(8, Math.round(perBulan[k] / maks * 100));
+                  return '<button type="button" class="pj-bln' + (PJ.bulan === k ? " aktif" : "") + '" data-aksi="pj-bulan" data-bulan="' + k + '" aria-pressed="' + (PJ.bulan === k ? "true" : "false") + '" title="' + esc(pjBulanTeks(k)) + ": " + perBulan[k] + ' perjalanan belum cair">' +
+                    '<span class="pj-bln-batang" aria-hidden="true"><span style="height:' + tinggi + '%"></span></span>' +
+                    '<span class="pj-bln-jml">' + angka(perBulan[k]) + '</span><span class="pj-bln-nama">' + esc(BULAN[+k.slice(5, 7) - 1]) + (k.slice(0, 4) !== String(new Date().getFullYear()) ? " " + k.slice(2, 4) : "") + "</span></button>";
+                }).join("") + "</div></section>"
+            : "")
+        : "") +
+      sumberHtml +
+      (s && !s.galat
+        ? (punyaSaya && punyaSaya.belum.length
+            ? '<section class="pj-saya"><h2>' + ic("user") + "Perjalanan Anda yang belum cair</h2>" + pjItem(punyaSaya, true) + "</section>" : "") +
+          '<section class="pj-utama"><div class="pj-alat">' +
+            '<div class="isian pj-cari"><label class="sr" for="pj-q">Cari</label><div class="kotak-saring">' + ic("search") + '<input id="pj-q" type="search" value="' + esc(PJ.q) + '" placeholder="Cari nama, kegiatan, nomor FP" autocomplete="off"></div></div>' +
+            '<label class="pj-pilih"><span>Urutkan</span><select id="pj-urut">' +
+              '<option value="banyak"' + (PJ.urut === "banyak" ? " selected" : "") + ">Terbanyak belum cair</option>" +
+              '<option value="lama"' + (PJ.urut === "lama" ? " selected" : "") + ">Paling lama belum cair</option>" +
+              '<option value="nama"' + (PJ.urut === "nama" ? " selected" : "") + ">Nama A–Z</option></select></label>" +
+            '<label class="pj-centang"><input id="pj-semua" type="checkbox"' + (PJ.semua ? " checked" : "") + "> Tampilkan juga yang sudah cair semua</label>" +
+            '<button class="tombol hantu kecil" type="button" data-aksi="pj-rekap">' + ic("copy") + "Salin rekap untuk grup</button>" +
+          "</div>" +
+          '<p class="pj-hasil" id="pj-hasil" aria-live="polite"></p>' +
+          '<div class="pj-daftar" id="pj-daftar"></div></section>' +
+          '<p class="st-catatan">' + ic("info") + "<span>Belum cair = kolom Realisasi di rekap masih kosong, 0, atau strip. Perjalanan berstatus Batal tidak dihitung. Lama dihitung dari tanggal perjalanan selesai sampai hari ini. Nomor surat tugas tidak ada di rekap, jadi folder surat tugas ditebak dari nama kegiatan dan bulan perjalanan (ditandai <b>perkiraan</b>). Nominal rupiah tidak ditampilkan.</span></p>"
+        : "") +
+      "</div>";
+    if (s && !s.galat) {
+      pjSaring();
+      var q = $("#pj-q"), u = $("#pj-urut"), c = $("#pj-semua");
+      q.addEventListener("input", function () { PJ.q = q.value; pjSaring(); });
+      u.addEventListener("change", function () { PJ.urut = u.value; pjSaring(); });
+      c.addEventListener("change", function () { PJ.semua = c.checked; pjSaring(); });
+      if (!PJ.dengar) {
+        PJ.dengar = true;
+        v.addEventListener("toggle", function (e) {
+          var el = e.target; if (!el.classList || !el.classList.contains("pj-item")) return;
+          var t = el.getAttribute("data-tab"); if (t) PJ.buka[t] = el.open;
+        }, true);
+      }
+    }
+  }
+  function pjCariPegawai(tab) { var x = null; ((PJ.data && PJ.data.pegawai) || []).forEach(function (p) { if (p.tab === tab) x = p; }); return x; }
+  function pjPengingat(p) {
+    var baris = pjBaris(p), per = PJ.data.sumber && PJ.data.sumber.diubah ? " (data TU per " + pjDiubahTeks(String(PJ.data.sumber.diubah).slice(0, 10)) + ")" : "";
+    var isi = baris.slice(0, 25).map(function (x, i) {
+      var h = pjHari(x.selesai || x.mulai);
+      return (i + 1) + ". " + pjRentang(x) + " — " + x.ket + " (FP " + x.fp + ", " + x.status + (h != null ? ", " + h + " hari" : "") + ")" +
+        (x.folder && x.folder.length ? "\n   Surat tugas: " + x.folder.map(function (f) { return f.nama; }).join(" / ") : "");
+    }).join("\n");
+    return "Yth. " + p.nama + ",\n\nBerdasarkan rekap perjalanan dinas dari TU" + per + ", ada " + baris.length + " perjalanan dinas yang belum cair:\n" + isi +
+      (baris.length > 25 ? "\n…dan " + (baris.length - 25) + " lainnya." : "") +
+      "\n\nMohon SPJ-nya segera dilengkapi dan diajukan supaya bisa dicairkan, karena berkaitan dengan penyerapan anggaran. Surat tugasnya bisa dicari di PINTU → Surat Tugas, folder bulan perjalanan.\n\nTerima kasih.";
+  }
+  function pjRekapGrup() {
+    var peg = ((PJ.data && PJ.data.pegawai) || []).map(function (p) { var b = pjBaris(p); return { p: p, n: b.length, tua: pjTertua(b) }; })
+      .filter(function (x) { return x.n; }).sort(function (a, b) { return (b.n - a.n) || ((b.tua || 0) - (a.tua || 0)); });
+    var tot = peg.reduce(function (a, x) { return a + x.n; }, 0);
+    var per = PJ.data.sumber && PJ.data.sumber.diubah ? " (data TU per " + pjDiubahTeks(String(PJ.data.sumber.diubah).slice(0, 10)) + ")" : "";
+    return "*Rekap perjalanan dinas belum cair" + (PJ.bulan ? " — perjalanan " + pjBulanTeks(PJ.bulan) : "") + "*" + per + "\n" +
+      "Total " + tot + " perjalanan dari " + peg.length + " pegawai.\n\n" +
+      peg.map(function (x, i) { return (i + 1) + ". " + x.p.nama + " — " + x.n + " perjalanan" + (x.tua != null ? " (paling lama " + x.tua + " hari)" : ""); }).join("\n") +
+      "\n\nDetail tanggal, nomor FP, dan folder surat tugasnya ada di PINTU → Surat Tugas → Pencairan perjalanan. Mohon SPJ segera dilengkapi supaya bisa dicairkan.";
+  }
+  function pjPeriksa(tombol) {
+    var label = tombol.innerHTML;
+    tombol.disabled = true; tombol.textContent = "Membaca ulang…";
+    PJ.data = null;
+    pjMuat(function () {
+      if (PJ.galat) { tombol.disabled = false; tombol.innerHTML = label; toast(PJ.galat, "alert"); return; }
+      renderRute(); toast("Rekap dibaca ulang", "check");
+    }, true);
+  }
+  function dialogPjSumber() {
+    var s = PJ.data && PJ.data.sumber;
+    bukaDialog('<form id="f-pjs" novalidate>' + kepalaDlg("File rekap perjalanan dinas", "File rekap perjadin dari TU (xlsx atau Google Sheets): tab Rekap + satu tab per pegawai dengan kolom Nomor FP, Keterangan, Status SPJ, Realisasi, Tujuan.") +
+      '<div class="dlg-isi"><p class="galat" hidden></p>' +
+      '<div class="isian"><label for="pjs-berkas">Link file</label><input id="pjs-berkas" type="url" value="' + esc(s && s.id ? "https://drive.google.com/file/d/" + s.id + "/view" : "") + '" placeholder="https://drive.google.com/file/d/…">' +
+      '<small class="isian-ket">Supaya link tidak berubah, TU cukup mengunggah versi baru lewat <b>Kelola versi</b> di Google Drive. File harus bisa dibuka oleh akun Google kantor.</small></div></div>' +
+      kakiDlg(s && s.id ? '<button class="tombol bahaya hantu" type="button" id="pjs-hapus">Berhenti memakai</button>' : "", "Simpan") + "</form>", false);
+    var form = $("#f-pjs");
+    if (s && s.id) {
+      pasangHapus($("#pjs-hapus"), "Yakin berhenti?", function () {
+        return panggil("pencairanSumber", { hapus: true }).then(function (res) { tutupDialog(); PJ.data = res.data; renderRute(); toast("Rekap tidak dipakai lagi", "check"); });
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      prosesForm(form, function () {
+        return panggil("pencairanSumber", { berkas: $("#pjs-berkas").value }).then(function (res) { PJ.data = res.data; renderRute(); });
+      }, "File rekap tersimpan");
+    });
+  }
+  function stPeriksa(tombol) {
+    var label = tombol.innerHTML;
+    tombol.disabled = true; tombol.textContent = "Memeriksa…";
+    panggil("suratTugas", { segar: true }).then(function (res) {
+      ST.data = res; renderRute();
+      var n = 0; Object.keys(res.otomatis || {}).forEach(function (th) { n += Object.keys(res.otomatis[th]).length; });
+      toast(res.sumber && res.sumber.galat ? "Folder induk belum bisa dibaca" : n + " folder bulan ditemukan", res.sumber && res.sumber.galat ? "alert" : "check");
+    }, function (err) {
+      tombol.disabled = false; tombol.innerHTML = label;
+      toast((err && err.message) || "Gagal memeriksa folder.", "alert");
+    });
+  }
+  function dialogSuratSumber() {
+    var s = ST.data.sumber;
+    bukaDialog('<form id="f-sts" novalidate>' + kepalaDlg("Folder induk surat tugas", "Folder milik TU yang berisi subfolder per bulan (September, Oktober, …). Folder bulan baru yang dibuat TU otomatis tampil di PINTU.") +
+      '<div class="dlg-isi"><p class="galat" hidden></p>' +
+      '<div class="isian"><label for="sts-folder">Link folder induk</label><input id="sts-folder" type="url" value="' + esc(s ? stUrl(s.id) : "") + '" placeholder="https://drive.google.com/drive/folders/…">' +
+      '<small class="isian-ket">Nama subfolder cukup nama bulan, misalnya <b>Desember</b> atau <b>Desember 2026</b>. Folder harus bisa dibuka oleh akun Google kantor.</small></div></div>' +
+      kakiDlg(s ? '<button class="tombol bahaya hantu" type="button" id="sts-hapus">Berhenti memakai</button>' : "", "Simpan") + "</form>", false);
+    var form = $("#f-sts");
+    if (s) {
+      pasangHapus($("#sts-hapus"), "Yakin berhenti?", function () {
+        return panggil("suratTugasSumber", { hapus: true }).then(function (res) {
+          tutupDialog(); ST.data = res.data; renderRute(); toast("Folder induk tidak dipakai lagi", "check");
+        });
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      prosesForm(form, function () {
+        return panggil("suratTugasSumber", { folder: $("#sts-folder").value }).then(function (res) { ST.data = res.data; renderRute(); });
+      }, "Folder induk tersimpan");
     });
   }
   function dialogSuratBulan(th, bl) {
@@ -2265,6 +2629,15 @@
           case "st-siapkan": stSiapkan(t); return;
           case "st-atur": dialogSuratBulan(t.getAttribute("data-th"), +t.getAttribute("data-bl")); return;
           case "st-ulang": ST.galat = ""; ST.data = null; renderRute(); return;
+          case "st-periksa": stPeriksa(t); return;
+          case "pj-bulan": PJ.bulan = t.getAttribute("data-bulan") || ""; pjSaring(); return;
+          case "pj-salin": (function () { var p = pjCariPegawai(t.getAttribute("data-tab")); if (p) salin(pjPengingat(p), "Pesan pengingat disalin"); })(); return;
+          case "pj-salin-fp": salin(t.getAttribute("data-fp"), "Nomor FP disalin"); return;
+          case "pj-rekap": salin(pjRekapGrup(), "Rekap untuk grup disalin"); return;
+          case "pj-periksa": pjPeriksa(t); return;
+          case "pj-sumber": dialogPjSumber(); return;
+          case "pj-ulang": PJ.galat = ""; PJ.data = null; renderRute(); return;
+          case "st-sumber": dialogSuratSumber(); return;
           case "monev-siapkan": monevSiapkan(t); return;
           case "monev-format": monevFormat(t); return;
           case "monev-ulang": M.galat = ""; M.data = null; renderRute(); return;
