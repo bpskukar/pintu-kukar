@@ -174,6 +174,7 @@ function doPost(e) {
       /* Monev mingguan tim kerja (di berkas ini) */
       case 'monevTim': return json_(monevTimData_());
       case 'monevTimSiapkan': return json_(denganKunci_(function () { return monevTimSiapkan_(u); }));
+      case 'monevFormat': return json_(denganKunci_(function () { return monevFormatTab_(u, b); }));
       /* Bukti dukung evaluasi: ZI, PEKPPP, SAKIP, PPID */
       case 'bukti': return json_(buktiData_());
       case 'buktiSimpan': return json_(denganKunci_(function () { return buktiSimpan_(u, b); }));
@@ -1390,6 +1391,57 @@ function monevPetaKolom_(header) {
   if (peta.realisasi < 0) peta.realisasi = 3;
   if (peta.periode < 0 && peta.deadline < 0) peta.periode = 4;
   return peta;
+}
+
+/* Ubah tab tim yang masih format ringkas menjadi format lengkap tanpa menghapus isinya.
+   b.tim = id tim, atau 'semua' untuk seluruh tim aktif. */
+function monevFormatTab_(u, b) {
+  wajibPeran_(u, 'pengelola');
+  var p = bacaPengaturan_(), cfg = p.monevSheet || { id: '', tab: {} };
+  if (!cfg.id) throw new Error('Spreadsheet monev belum dibuat.');
+  var ss;
+  try { ss = SpreadsheetApp.openById(cfg.id); } catch (e) { throw new Error('Spreadsheet monev tidak bisa dibuka oleh akun kantor.'); }
+  var pilih = String(b.tim || '').replace(/[^\w-]/g, '').slice(0, 24);
+  var tim = bacaTim_().filter(function (t) { return t.aktif && (pilih === 'semua' || t.id === pilih); });
+  if (!tim.length) throw new Error('Tim tidak ditemukan.');
+  var diubah = 0, dilewati = 0;
+  tim.forEach(function (t) {
+    var tab = cfg.tab && cfg.tab[t.id];
+    var sh = tab ? ss.getSheetByName(tab.nama) : null;
+    if (!sh) { dilewati++; return; }
+    var lebar = Math.max(sh.getLastColumn(), MONEV_KOLOM.length);
+    var header = sh.getRange(1, 1, 1, lebar).getDisplayValues()[0];
+    var peta = monevPetaKolom_(header);
+    if (peta.deadline > -1 && peta.approved > -1) { dilewati++; return; }   /* sudah lengkap */
+    var jml = sh.getLastRow() - 1;
+    var lama = jml > 0 ? sh.getRange(2, 1, jml, lebar).getDisplayValues() : [];
+    var isi = [];
+    lama.forEach(function (r) {
+      function ambil(i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }
+      if (!ambil(peta.nama)) return;
+      isi.push([ambil(peta.nama), ambil(peta.periode), ambil(peta.deadline), ambil(peta.target), ambil(peta.realisasi), ambil(peta.approved), ambil(peta.keterangan)]);
+    });
+    var lebarBaru = MONEV_KOLOM_LENGKAP.length;
+    if (sh.getMaxColumns() < lebarBaru) sh.insertColumnsAfter(sh.getMaxColumns(), lebarBaru - sh.getMaxColumns());
+    sh.getRange(1, 1, Math.max(sh.getMaxRows(), 1), Math.max(lebar, lebarBaru)).clearContent();
+    sh.getRange(1, 1, 1, lebarBaru).setValues([MONEV_KOLOM_LENGKAP]);
+    try { sh.setFrozenRows(1); } catch (e) { /* abaikan */ }
+    if (isi.length) {
+      sh.getRange(2, 1, isi.length, lebarBaru).setValues(isi.map(function (r, i) {
+        var b2 = i + 2;
+        return [i + 1, r[0], r[1], r[2], r[3], r[4],
+          '=IF(E' + b2 + '="","",E' + b2 + '-F' + b2 + ')',
+          '=IF(OR(E' + b2 + '="",E' + b2 + '=0),"",F' + b2 + '/E' + b2 + ')',
+          r[5],
+          '=IF(OR(I' + b2 + '="",E' + b2 + '="",E' + b2 + '=0),"",I' + b2 + '/E' + b2 + ')',
+          r[6]];
+      }));
+    }
+    diubah++;
+  });
+  try { CacheService.getScriptCache().remove('monevTim'); } catch (e) { /* abaikan */ }
+  catat_(u.nama || u.id, 'Ubah format tab monev', pilih + ' · ' + diubah + ' tab diubah, ' + dilewati + ' dilewati');
+  return { ok: true, diubah: diubah, dilewati: dilewati, data: monevTimData_(true) };
 }
 
 function monevTimData_(segar) {

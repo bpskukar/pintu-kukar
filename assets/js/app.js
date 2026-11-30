@@ -1523,7 +1523,9 @@
         '<button class="tombol hantu kecil" type="button" data-aksi="monev-tim-kelola">' + ic("users") + "Kelola tim</button>" : "") + "</div>" +
       '<section class="monev-daftar">' + tim.map(kartuTim).join("") +
       (tim.length ? "" : '<div class="kosong"><p>Belum ada tim aktif.</p></div>') + "</section>" +
-      '<p class="st-catatan">Tiap tim mengisi tabnya sendiri: kolom <b>No, Nama Kegiatan, Target, Realisasi, Periode</b>. Tab baru otomatis dibuat lewat tombol “Segarkan tab tim” setiap ada tim baru.</p></div>';
+      '<p class="st-catatan">Tiap tim mengisi tabnya sendiri. Kolom ringkas: <b>No, Nama Kegiatan, Target, Realisasi, Periode</b>. ' +
+      'Format lengkap (dipakai Tim Sosial) menambah <b>Tanggal Deadline, Belum, % Realisasi, Approved, Keterangan</b> — ubah lewat tombol di halaman tim. ' +
+      'Tab baru otomatis dibuat lewat tombol “Segarkan tab tim” setiap ada tim baru.</p></div>';
   }
   function kartuPilihMonev(x) {
     return '<a class="pilih-kartu" href="' + esc(x.url) + '">' +
@@ -2003,7 +2005,10 @@
       '<div class="monev-kepala"><div><h1>' + esc(t.nama) + "</h1>" +
       '<p class="kepala-sub">' + (t.ketua ? "Ketua: " + esc(t.ketua) : "Ketua belum diatur") + (t.singkat ? " · " + esc(t.singkat) : "") + "</p></div>" +
       '<div class="monev-alat">' + (url ? '<a class="tombol" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic("pencil") + "Perbarui di spreadsheet</a>" : "") +
-      '<button class="tombol hantu kecil" type="button" data-aksi="monev-csv" data-id="' + esc(t.id) + '">' + ic("download") + "Unduh CSV</button></div></div></div></section>" +
+      '<button class="tombol hantu kecil" type="button" data-aksi="monev-csv" data-id="' + esc(t.id) + '">' + ic("download") + "Unduh CSV</button>" +
+      (peranMin("pengelola") && t.format !== "lengkap"
+        ? '<button class="tombol hantu kecil" type="button" data-aksi="monev-format" data-id="' + esc(t.id) + '">' + ic("cycle") + "Ubah ke format lengkap</button>"
+        : "") + "</div></div></div></section>" +
       '<div class="bungkus isi-halaman">' +
       '<section class="st-kini"><div class="st-kini-teks"><span class="st-label">Capaian tim</span><h2>' + p + "%</h2>" +
       "<p>" + nomorRapi(t.realisasi) + " dari target " + nomorRapi(t.target) + " · " + nomorRapi(t.kegiatan.length) + " kegiatan</p>" +
@@ -2012,6 +2017,10 @@
         ? tabelKegiatan(t)
         : '<div class="kosong"><p><b>Tab tim ini masih kosong.</b></p><p>Isi kegiatannya di spreadsheet sesuai judul kolom yang sudah disiapkan di tab tim ini.</p>' +
           (url ? '<p class="kosong-aksi"><a class="tombol" href="' + esc(url) + '" target="_blank" rel="noopener">Buka tab ' + esc(t.nama) + "</a></p>" : "") + "</div>") +
+      (peranMin("pengelola") && t.format !== "lengkap"
+        ? '<p class="st-catatan">' + ic("info") + "<span>Tab ini masih memakai kolom ringkas. Tombol <b>Ubah ke format lengkap</b> menambah kolom " +
+          "<b>Periode Kegiatan, Tanggal Deadline, Belum, % Realisasi, Approved, % Approved, Keterangan</b> tanpa menghapus kegiatan yang sudah diisi.</span></p>"
+        : "") +
       '<p class="st-catatan">Perubahan di spreadsheet tampil di sini paling lambat satu menit kemudian.</p></div>';
   }
 
@@ -2046,6 +2055,29 @@
     }, function (err) {
       tombol.disabled = false; tombol.textContent = label;
       toast((err && err.message) || "Gagal menyiapkan spreadsheet.", "alert");
+    });
+  }
+
+  function monevFormat(tombol) {
+    var id = tombol.getAttribute("data-id");
+    if (!id) return;
+    if (tombol.getAttribute("data-yakin") !== "1") {
+      tombol.setAttribute("data-yakin", "1");
+      tombol.classList.add("yakin");
+      setTimeout(function () { tombol.removeAttribute("data-yakin"); tombol.classList.remove("yakin"); }, 5000);
+      toast("Kolom tab ini akan ditulis ulang. Klik sekali lagi untuk lanjut.", "alert");
+      return;
+    }
+    var label = tombol.textContent;
+    tombol.disabled = true; tombol.textContent = "Mengubah…";
+    panggil("monevFormat", { tim: id }).then(function (res) {
+      var d = res.data || res;
+      M.data = d.data || d;
+      renderRute();
+      toast(res.diubah ? "Kolom tab diubah ke format lengkap" : "Tab ini sudah format lengkap", "check");
+    }, function (err) {
+      tombol.disabled = false; tombol.textContent = label;
+      toast((err && err.message) || "Gagal mengubah format tab.", "alert");
     });
   }
 
@@ -2217,6 +2249,7 @@
           case "st-atur": dialogSuratBulan(t.getAttribute("data-th"), +t.getAttribute("data-bl")); return;
           case "st-ulang": ST.galat = ""; ST.data = null; renderRute(); return;
           case "monev-siapkan": monevSiapkan(t); return;
+          case "monev-format": monevFormat(t); return;
           case "monev-ulang": M.galat = ""; M.data = null; renderRute(); return;
           case "monev-csv": csvMonev(t.getAttribute("data-id") || ""); return;
 
