@@ -1401,7 +1401,11 @@
     return BULAN_P[+b.slice(5, 7) - 1] + " " + b.slice(0, 4);
   }
   function tglRingkas(s) { var m = String(s || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + " " + BULAN[+m[2] - 1] : ""; }
-  function persen(r, t) { return t > 0 ? Math.round((r / t) * 100) : 0; }
+  function persen(r, t) {
+    if (!(t > 0)) return 0;
+    var p = Math.round((r / t) * 100);
+    return (p >= 100 && r < t) ? 99 : p;   /* jangan tampil 100% kalau masih ada sisa */
+  }
   function nomorRapi(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString("id-ID"); }
 
   function muatMonev(lanjut) {
@@ -1426,6 +1430,51 @@
     if (!d || !d.url) return "";
     return d.url + (t && t.gid ? "#gid=" + t.gid : "");
   }
+  var BULAN_CARI = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"];
+  function tglIndo(teks) {
+    var t = String(teks || "").toLowerCase().trim();
+    var m = t.match(/(\d{1,2})?\s*([a-z]+)\s+(\d{4})/);
+    if (!m) return null;
+    var bl = BULAN_CARI.indexOf(m[2]);
+    if (bl < 0) return null;
+    return m[1] ? new Date(+m[3], bl, +m[1]) : new Date(+m[3], bl + 1, 0);
+  }
+  function statusKegiatan(k) {
+    if (k.target > 0 && k.realisasi >= k.target) return { k: "selesai", t: "selesai" };
+    var d = tglIndo(k.deadline);
+    if (d) {
+      var kini = new Date(); kini.setHours(0, 0, 0, 0);
+      if (d < kini) return { k: "lewat", t: "lewat tenggat" };
+      var sisa = Math.round((d - kini) / 86400000);
+      if (sisa <= 3) return { k: "dekat", t: sisa <= 0 ? "jatuh tempo hari ini" : sisa + " hari lagi" };
+    }
+    return { k: "jalan", t: "berjalan" };
+  }
+  function monevLewat(t) {
+    var n = 0;
+    (t.kegiatan || []).forEach(function (k) { if (statusKegiatan(k).k === "lewat") n++; });
+    return n;
+  }
+  function tabelKegiatan(t) {
+    var lengkap = t.format === "lengkap" || (t.kegiatan || []).some(function (k) { return k.deadline || k.approved != null || k.keterangan; });
+    var kepala = lengkap
+      ? '<tr><th>No</th><th>Nama kegiatan</th><th>Periode</th><th>Tenggat</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Belum</th><th class="ka">Capaian</th><th class="ka">Approved</th><th>Status</th><th>Keterangan</th></tr>'
+      : '<tr><th>No</th><th>Nama kegiatan</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Capaian</th><th>Periode</th></tr>';
+    var isi = t.kegiatan.map(function (k, i) {
+      var kp = persen(k.realisasi, k.target), st = statusKegiatan(k), no = esc(k.no || String(i + 1));
+      if (!lengkap) {
+        return "<tr><td>" + no + "</td><td>" + esc(k.nama) + '</td><td class="ka">' + nomorRapi(k.target) +
+          '</td><td class="ka">' + nomorRapi(k.realisasi) + '</td><td class="ka"><span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span></td><td>" + esc(k.periode || "—") + "</td></tr>";
+      }
+      var belum = Math.max(0, k.target - k.realisasi);
+      var ap = k.approved == null ? "—" : nomorRapi(k.approved) + (k.target > 0 ? " (" + persen(k.approved, k.target) + "%)" : "");
+      return '<tr class="kg-' + st.k + '"><td>' + no + "</td><td>" + esc(k.nama) + "</td><td>" + esc(k.periode || "—") + "</td><td>" + esc(k.deadline || "—") +
+        '</td><td class="ka">' + nomorRapi(k.target) + '</td><td class="ka">' + nomorRapi(k.realisasi) +
+        '</td><td class="ka">' + (belum ? nomorRapi(belum) : "—") + '</td><td class="ka"><span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span></td>" +
+        '<td class="ka">' + ap + '</td><td><span class="pil st-' + st.k + '">' + esc(st.t) + "</span></td><td>" + esc(k.keterangan || "—") + "</td></tr>";
+    }).join("");
+    return '<div class="tabel-gulir"><table class="tabel"><thead>' + kepala + "</thead><tbody>" + isi + "</tbody></table></div>";
+  }
   function muatHtmlMonev(v) { v.innerHTML = '<div class="bungkus isi-halaman"><p class="gerbang-muat"><span class="putar" aria-hidden="true"></span>Memuat monev tim…</p></div>'; }
   function galatHtmlMonev(v) {
     v.innerHTML = '<div class="bungkus isi-halaman"><div class="kosong"><p>' + esc(M.galat) + '</p><p><button class="tombol" type="button" data-aksi="monev-ulang">Coba lagi</button></p></div></div>';
@@ -1442,6 +1491,7 @@
       '<div class="mk-angka"><span class="mk-persen">' + p + '%</span><span class="mk-sub">' + nomorRapi(t.realisasi) + " dari " + nomorRapi(t.target) + "</span></div>" +
       '<div class="mk-bar"><span style="width:' + Math.min(100, p) + '%' + (p >= 100 ? ";background:var(--ok)" : "") + '"></span></div>' +
       '<p class="mk-kaki">' + (t.kegiatan.length ? nomorRapi(t.kegiatan.length) + " kegiatan" : "Belum ada kegiatan diisi") +
+      (monevLewat(t) ? ' · <span class="mk-lewat">' + monevLewat(t) + " lewat tenggat</span>" : "") +
       (url ? ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Buka tab spreadsheet</a>' : "") + "</p></article>";
   }
   function renderMonev() {
@@ -1959,13 +2009,8 @@
       "<p>" + nomorRapi(t.realisasi) + " dari target " + nomorRapi(t.target) + " · " + nomorRapi(t.kegiatan.length) + " kegiatan</p>" +
       '<span class="ev-bar besar"><span style="width:' + Math.min(100, p) + '%' + (p >= 100 ? ";background:var(--ok)" : "") + '"></span></span></div></section>' +
       (t.kegiatan.length
-        ? '<div class="tabel-gulir"><table class="tabel"><thead><tr><th>No</th><th>Nama kegiatan</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Capaian</th><th>Periode</th></tr></thead><tbody>' +
-          t.kegiatan.map(function (k, i) {
-            var kp = persen(k.realisasi, k.target);
-            return "<tr><td>" + esc(k.no || String(i + 1)) + "</td><td>" + esc(k.nama) + '</td><td class="ka">' + nomorRapi(k.target) +
-              '</td><td class="ka">' + nomorRapi(k.realisasi) + '</td><td class="ka"><span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span></td><td>" + esc(k.periode || "—") + "</td></tr>";
-          }).join("") + "</tbody></table></div>"
-        : '<div class="kosong"><p><b>Tab tim ini masih kosong.</b></p><p>Isi kegiatannya di spreadsheet: kolom No, Nama Kegiatan, Target, Realisasi, Periode.</p>' +
+        ? tabelKegiatan(t)
+        : '<div class="kosong"><p><b>Tab tim ini masih kosong.</b></p><p>Isi kegiatannya di spreadsheet sesuai judul kolom yang sudah disiapkan di tab tim ini.</p>' +
           (url ? '<p class="kosong-aksi"><a class="tombol" href="' + esc(url) + '" target="_blank" rel="noopener">Buka tab ' + esc(t.nama) + "</a></p>" : "") + "</div>") +
       '<p class="st-catatan">Perubahan di spreadsheet tampil di sini paling lambat satu menit kemudian.</p></div>';
   }

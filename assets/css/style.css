@@ -579,6 +579,12 @@ a.tombol-ikon { display: inline-grid; place-items: center; text-decoration: none
 .mk-kaki a { color: var(--brand-2); text-decoration: none; }
 .mk-kaki a:hover { text-decoration: underline; }
 .tabel .ka { text-align: right; font-variant-numeric: tabular-nums; }
+.mk-lewat { color: var(--bad); font-weight: 600; }
+.pil.st-selesai { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.pil.st-lewat { background: var(--bad-soft); color: var(--bad); }
+.pil.st-dekat { background: var(--accent-soft); color: var(--warn); }
+.pil.st-jalan { background: var(--surface-2); color: var(--ink-2); }
+tr.kg-lewat td { background: color-mix(in srgb, var(--bad) 5%, transparent); }
 .tanda { font: 600 11.5px var(--f-body); padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .tanda.kendala { background: var(--bad-soft); color: var(--bad); }
 .pil { display: inline-block; font: 600 12px var(--f-body); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-variant-numeric: tabular-nums; }

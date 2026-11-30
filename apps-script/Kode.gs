@@ -1244,6 +1244,10 @@ function wajibTim_(u, t) {
    Kolom tiap tab: No | Nama Kegiatan | Target | Realisasi | Periode.
    PINTU hanya membaca; pengisian dilakukan tim langsung di spreadsheet. */
 var MONEV_KOLOM = ['No', 'Nama Kegiatan', 'Target', 'Realisasi', 'Periode'];
+/* Format lengkap (dipakai Tim Statistik Sosial, contoh dari laporan monitoring mereka).
+   Kolom Belum, % Realisasi, dan % Approved diisi rumus supaya ikut terhitung saat tim mengetik. */
+var MONEV_KOLOM_LENGKAP = ['No', 'Nama Kegiatan', 'Periode Kegiatan', 'Tanggal Deadline', 'Target', 'Realisasi', 'Belum', '% Realisasi', 'Approved (PML + Admin Kab)', '% Approved', 'Keterangan'];
+var MONEV_FORMAT = { sosial: 'lengkap' };
 var MONEV_CONTOH = {
   neraca: [
     ['Survei Triwulanan Lembaga Non Profit (SKLNP)', 40, 38, 'Triwulanan'],
@@ -1279,6 +1283,16 @@ var MONEV_CONTOH = {
   ]
 };
 
+/* nama, periode, deadline, target, realisasi, approved, keterangan */
+var MONEV_CONTOH_LENGKAP = {
+  sosial: [
+    ['Sakernas November 2026', '8 - 27 November 2026', '27 November 2026', 839, 839, 778, 'Tanggal Approve diperpanjang sampai 30 November 2026'],
+    ['Seruti TW IV 2026', '11 - 30 November 2026', '30 November 2026', 570, 569, '', 'Responden sedang bepergian, sudah diatur janji pendataan ulang'],
+    ['Publikasi Statkesra 2026', 'November - Desember 2026', '4 Desember 2026', 1, 1, '', 'Tinggal diunggah ke web BPS Kukar'],
+    ['Publikasi Podes 2026', 'November - Desember 2026', 'Desember 2026', 1, 0, '', 'Sedang berjalan penyusunan publikasi']
+  ]
+};
+
 function monevAngka_(v) {
   var x = parseFloat(String(v == null ? '' : v).replace(/[^\d.,-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
   return isFinite(x) ? x : 0;
@@ -1287,18 +1301,36 @@ function monevAngka_(v) {
 function monevSiapkanTab_(ss, t) {
   var nama = String(t.singkat || t.nama || t.id).slice(0, 90);
   var sh = ss.getSheetByName(nama), baru = false, diisi = false;
+  var lengkap = MONEV_FORMAT[t.id] === 'lengkap';
+  var kolom = lengkap ? MONEV_KOLOM_LENGKAP : MONEV_KOLOM;
   if (!sh) { sh = ss.insertSheet(nama); baru = true; }
   /* Tab yang masih kosong (baru dibuat atau pernah dibuat tapi belum diisi)
      dipasangi judul kolom dan contoh kegiatan. Tab yang sudah berisi data tidak disentuh. */
   if (sh.getLastRow() <= 1) {
-    sh.getRange(1, 1, 1, MONEV_KOLOM.length).setValues([MONEV_KOLOM]);
+    sh.getRange(1, 1, 1, kolom.length).setValues([kolom]);
     try { sh.setFrozenRows(1); } catch (e) { /* abaikan */ }
-    var contoh = MONEV_CONTOH[t.id];
-    if (contoh && contoh.length) {
-      sh.getRange(2, 1, contoh.length, MONEV_KOLOM.length).setValues(contoh.map(function (r, i) {
-        return [i + 1, r[0], r[1], r[2], r[3]];
-      }));
-      diisi = true;
+    if (lengkap) {
+      var isiL = MONEV_CONTOH_LENGKAP[t.id] || [];
+      if (isiL.length) {
+        sh.getRange(2, 1, isiL.length, kolom.length).setValues(isiL.map(function (r, i) {
+          var b = i + 2;
+          return [i + 1, r[0], r[1], r[2], r[3], r[4],
+            '=IF(E' + b + '="","",E' + b + '-F' + b + ')',
+            '=IF(OR(E' + b + '="",E' + b + '=0),"",F' + b + '/E' + b + ')',
+            r[5],
+            '=IF(OR(I' + b + '="",E' + b + '="",E' + b + '=0),"",I' + b + '/E' + b + ')',
+            r[6]];
+        }));
+        diisi = true;
+      }
+    } else {
+      var contoh = MONEV_CONTOH[t.id];
+      if (contoh && contoh.length) {
+        sh.getRange(2, 1, contoh.length, kolom.length).setValues(contoh.map(function (r, i) {
+          return [i + 1, r[0], r[1], r[2], r[3]];
+        }));
+        diisi = true;
+      }
     }
   }
   var gid = '';
@@ -1336,6 +1368,30 @@ function monevTimSiapkan_(u) {
   return { ok: true, baru: baru, tambah: tambah, diisi: diisi, data: monevTimData_(true) };
 }
 
+function monevKunciKolom_(teks) {
+  return String(teks == null ? '' : teks).toLowerCase().replace(/[\n\r]+/g, ' ').replace(/[^a-z%]+/g, '');
+}
+function monevPetaKolom_(header) {
+  var peta = { no: -1, nama: -1, periode: -1, deadline: -1, target: -1, realisasi: -1, approved: -1, keterangan: -1 };
+  header.forEach(function (h, i) {
+    var k = monevKunciKolom_(h);
+    if (!k) return;
+    if (peta.no < 0 && (k === 'no' || k === 'nomor')) peta.no = i;
+    else if (peta.periode < 0 && k.indexOf('periode') > -1) peta.periode = i;
+    else if (peta.deadline < 0 && (k.indexOf('deadline') > -1 || k.indexOf('tenggat') > -1)) peta.deadline = i;
+    else if (peta.nama < 0 && k.indexOf('kegiatan') > -1) peta.nama = i;
+    else if (peta.target < 0 && k.indexOf('target') > -1 && k.indexOf('%') < 0) peta.target = i;
+    else if (peta.realisasi < 0 && k.indexOf('realisasi') > -1 && k.indexOf('%') < 0) peta.realisasi = i;
+    else if (peta.approved < 0 && k.indexOf('approved') > -1 && k.indexOf('%') < 0) peta.approved = i;
+    else if (peta.keterangan < 0 && (k.indexOf('keterangan') > -1 || k.indexOf('catatan') > -1)) peta.keterangan = i;
+  });
+  if (peta.nama < 0) peta.nama = 1;
+  if (peta.target < 0) peta.target = 2;
+  if (peta.realisasi < 0) peta.realisasi = 3;
+  if (peta.periode < 0 && peta.deadline < 0) peta.periode = 4;
+  return peta;
+}
+
 function monevTimData_(segar) {
   var cache = null, simpan = null;
   try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
@@ -1356,13 +1412,23 @@ function monevTimData_(segar) {
       if (sh) {
         info.ada = true;
         info.gid = tab.gid || '';
-        var n = sh.getLastRow() - 1;
+        var n = sh.getLastRow() - 1, lebar = Math.max(sh.getLastColumn(), MONEV_KOLOM.length);
+        var header = sh.getRange(1, 1, 1, lebar).getDisplayValues()[0];
+        var peta = monevPetaKolom_(header);
+        info.format = peta.deadline > -1 || peta.approved > -1 ? 'lengkap' : 'ringkas';
         if (n > 0) {
-          sh.getRange(2, 1, n, MONEV_KOLOM.length).getValues().forEach(function (r) {
-            var nama = String(r[1] == null ? '' : r[1]).trim();
+          var sel = sh.getRange(2, 1, n, lebar).getDisplayValues();
+          sel.forEach(function (r) {
+            function ambil(i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }
+            var nama = ambil(peta.nama);
             if (!nama) return;
-            var target = monevAngka_(r[2]), real = monevAngka_(r[3]);
-            info.kegiatan.push({ no: String(r[0] == null ? '' : r[0]).trim(), nama: nama.slice(0, 200), target: target, realisasi: real, periode: String(r[4] == null ? '' : r[4]).trim().slice(0, 40) });
+            var target = monevAngka_(ambil(peta.target)), real = monevAngka_(ambil(peta.realisasi));
+            var app = ambil(peta.approved);
+            info.kegiatan.push({
+              no: ambil(peta.no), nama: nama.slice(0, 200), target: target, realisasi: real,
+              periode: ambil(peta.periode).slice(0, 60), deadline: ambil(peta.deadline).slice(0, 40),
+              approved: app === '' ? null : monevAngka_(app), keterangan: ambil(peta.keterangan).slice(0, 300)
+            });
             info.target += target;
             info.realisasi += real;
           });
