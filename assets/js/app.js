@@ -1433,6 +1433,8 @@
   var BULAN_CARI = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"];
   function tglIndo(teks) {
     var t = String(teks || "").toLowerCase().trim();
+    var a = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);   /* 27/11/2026 (sel tanggal locale Indonesia) */
+    if (a) return new Date(+a[3], +a[2] - 1, +a[1]);
     var m = t.match(/(\d{1,2})?\s*([a-z]+)\s+(\d{4})/);
     if (!m) return null;
     var bl = BULAN_CARI.indexOf(m[2]);
@@ -1456,22 +1458,31 @@
     return n;
   }
   function tabelKegiatan(t) {
-    var lengkap = t.format === "lengkap" || (t.kegiatan || []).some(function (k) { return k.deadline || k.approved != null || k.keterangan; });
+    var keg = t.kegiatan || [];
+    var lengkap = t.format === "lengkap" || keg.some(function (k) { return k.deadline || k.approved != null; });
+    var adaKet = keg.some(function (k) { return k.keterangan; });
+    function capaian(k) {
+      if (!(k.target > 0)) return '<span class="muted">—</span>';   /* tanpa target: persen tidak bermakna */
+      var kp = persen(k.realisasi, k.target);
+      return '<span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span>";
+    }
+    function angka(n, ada) { return ada ? nomorRapi(n) : "—"; }
     var kepala = lengkap
       ? '<tr><th>No</th><th>Nama kegiatan</th><th>Periode</th><th>Tenggat</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Belum</th><th class="ka">Capaian</th><th class="ka">Approved</th><th>Status</th><th>Keterangan</th></tr>'
-      : '<tr><th>No</th><th>Nama kegiatan</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Capaian</th><th>Periode</th></tr>';
-    var isi = t.kegiatan.map(function (k, i) {
-      var kp = persen(k.realisasi, k.target), st = statusKegiatan(k), no = esc(k.no || String(i + 1));
+      : '<tr><th>No</th><th>Nama kegiatan</th><th class="ka">Target</th><th class="ka">Realisasi</th><th class="ka">Capaian</th><th>Periode</th>' + (adaKet ? "<th>Keterangan</th>" : "") + "</tr>";
+    var isi = keg.map(function (k, i) {
+      var st = statusKegiatan(k), no = esc(k.no || String(i + 1)), adaT = k.target > 0;
       if (!lengkap) {
-        return "<tr><td>" + no + "</td><td>" + esc(k.nama) + '</td><td class="ka">' + nomorRapi(k.target) +
-          '</td><td class="ka">' + nomorRapi(k.realisasi) + '</td><td class="ka"><span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span></td><td>" + esc(k.periode || "—") + "</td></tr>";
+        return "<tr><td>" + no + "</td><td>" + esc(k.nama) + '</td><td class="ka">' + angka(k.target, adaT) +
+          '</td><td class="ka">' + angka(k.realisasi, adaT || k.realisasi > 0) + '</td><td class="ka">' + capaian(k) + "</td><td>" + esc(k.periode || "—") + "</td>" +
+          (adaKet ? '<td class="kg-ket">' + esc(k.keterangan || "—") + "</td>" : "") + "</tr>";
       }
       var belum = Math.max(0, k.target - k.realisasi);
-      var ap = k.approved == null ? "—" : nomorRapi(k.approved) + (k.target > 0 ? " (" + persen(k.approved, k.target) + "%)" : "");
+      var ap = k.approved == null ? "—" : nomorRapi(k.approved) + (adaT ? " (" + persen(k.approved, k.target) + "%)" : "");
       return '<tr class="kg-' + st.k + '"><td>' + no + "</td><td>" + esc(k.nama) + "</td><td>" + esc(k.periode || "—") + "</td><td>" + esc(k.deadline || "—") +
-        '</td><td class="ka">' + nomorRapi(k.target) + '</td><td class="ka">' + nomorRapi(k.realisasi) +
-        '</td><td class="ka">' + (belum ? nomorRapi(belum) : "—") + '</td><td class="ka"><span class="pil' + (kp >= 100 ? " baik" : "") + '">' + kp + "%</span></td>" +
-        '<td class="ka">' + ap + '</td><td><span class="pil st-' + st.k + '">' + esc(st.t) + "</span></td><td>" + esc(k.keterangan || "—") + "</td></tr>";
+        '</td><td class="ka">' + angka(k.target, adaT) + '</td><td class="ka">' + angka(k.realisasi, adaT || k.realisasi > 0) +
+        '</td><td class="ka">' + (belum ? nomorRapi(belum) : "—") + '</td><td class="ka">' + capaian(k) + "</td>" +
+        '<td class="ka">' + ap + '</td><td><span class="pil st-' + st.k + '">' + esc(st.t) + '</span></td><td class="kg-ket">' + esc(k.keterangan || "—") + "</td></tr>";
     }).join("");
     return '<div class="tabel-gulir"><table class="tabel"><thead>' + kepala + "</thead><tbody>" + isi + "</tbody></table></div>";
   }
@@ -1524,7 +1535,7 @@
       '<section class="monev-daftar">' + tim.map(kartuTim).join("") +
       (tim.length ? "" : '<div class="kosong"><p>Belum ada tim aktif.</p></div>') + "</section>" +
       '<p class="st-catatan">Tiap tim mengisi tabnya sendiri. Kolom ringkas: <b>No, Nama Kegiatan, Target, Realisasi, Periode</b>. ' +
-      'Format lengkap (dipakai Tim Sosial) menambah <b>Tanggal Deadline, Belum, % Realisasi, Approved, Keterangan</b> — ubah lewat tombol di halaman tim. ' +
+      'Format lengkap (Tim Sosial dan Tim IPJKD) menambah <b>Tanggal Deadline, Belum, % Realisasi, Approved, Keterangan</b> — ubah lewat tombol di halaman tim. ' +
       'Tab baru otomatis dibuat lewat tombol “Segarkan tab tim” setiap ada tim baru.</p></div>';
   }
   function kartuPilihMonev(x) {

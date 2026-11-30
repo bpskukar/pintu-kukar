@@ -1248,7 +1248,7 @@ var MONEV_KOLOM = ['No', 'Nama Kegiatan', 'Target', 'Realisasi', 'Periode'];
 /* Format lengkap (dipakai Tim Statistik Sosial, contoh dari laporan monitoring mereka).
    Kolom Belum, % Realisasi, dan % Approved diisi rumus supaya ikut terhitung saat tim mengetik. */
 var MONEV_KOLOM_LENGKAP = ['No', 'Nama Kegiatan', 'Periode Kegiatan', 'Tanggal Deadline', 'Target', 'Realisasi', 'Belum', '% Realisasi', 'Approved (PML + Admin Kab)', '% Approved', 'Keterangan'];
-var MONEV_FORMAT = { sosial: 'lengkap' };
+var MONEV_FORMAT = { sosial: 'lengkap', ipds: 'lengkap' };
 var MONEV_CONTOH = {
   neraca: [
     ['Survei Triwulanan Lembaga Non Profit (SKLNP)', 40, 38, 'Triwulanan'],
