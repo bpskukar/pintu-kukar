@@ -191,7 +191,7 @@ a.tombol-ikon { display: inline-grid; place-items: center; text-decoration: none
   .akun-nama, .merek-teks small { display: none; }
   .akun-tombol { padding: 0 4px; }
   .nav-hp {
-    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: grid; grid-template-columns: repeat(7, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
     background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .nav-hp a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 9px; color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap; }
@@ -876,3 +876,53 @@ tr.pj-lewat td.pj-tgl { color: var(--bad); }
   .pj-tabel td.pj-st { grid-column: 1 / -1; min-width: 0; }
   .pj-fp-salin { white-space: normal; word-break: break-all; }
 }
+
+/* ---------- persediaan ---------- */
+.ps-alat { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ps-alat .kotak-saring { flex: 1 1 320px; }
+.ps-alat .pilih { max-width: 100%; }
+.ps-alat-2 { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-top: -10px; }
+.ps-jumlah { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.ps-tabel td { vertical-align: top; }
+.ps-tabel td b { font-weight: 600; }
+.ps-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ps-tabel tr.ps-habis td b { color: var(--muted); }
+.ps-tabel .pil { min-width: 44px; text-align: center; }
+.hp-saja { display: none; }
+.ps-kartu { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+.ps-kartu h2 { font: 700 18px var(--f-display); }
+.ps-kartu p { color: var(--ink-2); max-width: 75ch; }
+.ps-kartu .isian { margin-bottom: 0; }
+.ps-kartu textarea { font-family: var(--f-body); }
+.ps-rekap .chip { font-size: 13px; }
+.ps-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+.ps-dua .isian { align-content: start; }
+.ps-baris-barang { display: grid; grid-template-columns: minmax(0, 1fr) 84px 36px; gap: 6px 8px; align-items: center; margin-bottom: 10px; }
+.ps-baris-barang input { min-height: 42px; }
+.ps-b-info { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: -2px; }
+.ps-b-info:empty { display: none; }
+.galat-teks { color: var(--bad) !important; }
+@media (max-width: 760px) {
+  .hp-sembunyi { display: none; }
+  .hp-saja { display: inline; }
+  .ps-dua { grid-template-columns: 1fr; }
+  .ps-alat .tombol { flex: 1 1 auto; justify-content: center; }
+  .ps-alat .pilih { flex: 1 1 140px; }
+  .ps-alat-2 { margin-top: 0; }
+}
+#v-persediaan .isi-halaman > * { min-width: 0; }
+#v-persediaan .kpi .kpi-angka { font: 800 26px/1.1 var(--f-display); color: var(--ink); }
+#v-persediaan .kpi .kpi-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+#v-persediaan .st-catatan { flex-wrap: nowrap; align-items: flex-start; }
+#v-persediaan .st-catatan .ico { flex: none; margin-top: 2px; }
+.ps-alat .pilih { min-width: 0; text-overflow: ellipsis; }
+#v-persediaan .st-catatan.ps-excel { color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+#v-persediaan .ps-excel .ico { color: var(--warn); }
+.ps-tautan { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dlg-isi ol { margin: 6px 0 4px; padding-left: 20px; } .dlg-isi ol li { margin: 4px 0; }
+.nav-pendek { display: none; }
+@media (max-width: 1100px) { .nav .nav-panjang { display: none; } .nav .nav-pendek { display: inline; } }
+@media (max-width: 960px) { .nav a { padding: 8px 6px; } }
+@media (max-width: 840px) { .nav a { padding: 8px 4px; font-size: 13px; } .kepala-baris { gap: 8px; } }
+@media (max-width: 760px) { .nav-hp a { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 400px) { .nav-hp a { font-size: 9.5px; } }
