@@ -470,7 +470,9 @@ a.tombol-ikon { display: inline-grid; place-items: center; text-decoration: none
 .dlg-kepala { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 20px 20px 14px; border-bottom: 1px solid var(--line); }
 .dlg-kepala h2 { font: 700 19px/1.25 var(--f-display); }
 .dlg-kepala p { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
-.dlg-isi { padding: 18px 20px; overflow: auto; }
+.dlg-isi { padding: 18px 20px; overflow: auto; min-height: 0; }
+/* dialog berisi form: kepala & tombol tetap terlihat di layar pendek, isi yang menggulir */
+.dlg-bingkai > form { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
 .dlg-kaki { display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .dlg-kaki-kanan { display: flex; gap: 8px; margin-left: auto; }
 .tabel-bungkus { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
