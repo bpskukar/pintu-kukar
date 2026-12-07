@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130i">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css?v=20261207a">
 <script>
   /* tema: ikuti pilihan terakhir, atau pengaturan perangkat */
   (function () { try { var t = localStorage.getItem("pintu-tema"); if (t === "gelap" || t === "terang") document.documentElement.setAttribute("data-theme", t === "gelap" ? "dark" : "light"); } catch (e) {} })();
@@ -48,7 +48,6 @@
         <a href="#/surat" data-nav="surat">Surat Tugas</a>
         <a href="#/evaluasi" data-nav="evaluasi">Satu Bukti</a>
         <a href="#/monev" data-nav="monev">Monev</a>
-        <a href="#/persediaan" data-nav="persediaan"><span class="nav-panjang">Persediaan</span><span class="nav-pendek">Stok</span></a>
         <a href="#/kanal" data-nav="kanal">Kanal</a>
         <a href="#/panduan" data-nav="panduan">Panduan</a>
       </nav>
@@ -68,7 +67,6 @@
       <a href="#/surat" data-nav="surat"><span data-ikon="file"></span>Surat</a>
       <a href="#/evaluasi" data-nav="evaluasi"><span data-ikon="clipboard"></span>Satu Bukti</a>
       <a href="#/monev" data-nav="monev"><span data-ikon="chart"></span>Monev</a>
-      <a href="#/persediaan" data-nav="persediaan"><span data-ikon="box"></span>Stok</a>
       <a href="#/kanal" data-nav="kanal"><span data-ikon="door"></span>Kanal</a>
       <a href="#/panduan" data-nav="panduan"><span data-ikon="book"></span>Panduan</a>
     </nav>
@@ -146,7 +144,6 @@
     <div id="v-kanal" class="tampilan" hidden></div>
     <div id="v-monev" class="tampilan" hidden></div>
     <div id="v-monev-tim" class="tampilan" hidden></div>
-    <div id="v-persediaan" class="tampilan" hidden></div>
 
     <!-- PANDUAN -->
     <div id="v-panduan" class="tampilan" hidden>
@@ -169,7 +166,6 @@
           <a href="#pd-evaluasi">Satu Bukti</a>
           <a href="#pd-kanal">Kanal BPS Kukar</a>
           <a href="#pd-monev">Monev mingguan tim</a>
-          <a href="#pd-persediaan">Persediaan &amp; stok barang</a>
           <a href="#pd-kelola">Untuk pengelola</a>
           <a href="#pd-admin">Untuk admin</a>
           <a href="#pd-hp">Pasang di HP</a>
@@ -260,6 +256,13 @@
               <li>Berkas yang dipakai di lebih dari satu tempat ditandai “dipakai juga di N butir lain”, dan karena yang dicatat hanya tautannya, revisi berkas di Drive otomatis berlaku di semua butir.</li>
               <li>Saringan <b>Belum lengkap</b> memperlihatkan sisa pekerjaan, jadi tidak perlu lagi merekap manual mana yang kosong.</li>
             </ul>
+            <h3>Jalur bukti</h3>
+            <ul>
+              <li>Tab <b>Jalur bukti</b> di Satu Bukti menggambar dokumen yang dipakai ulang seperti peta KRL: satu jalur adalah satu dokumen, stasiun yang dilewatinya adalah butir yang bisa memakai dokumen itu.</li>
+              <li>Ada peta per kegiatan (ZI, PEKPPP, PPID, SAKIP) untuk dokumen yang dipakai di beberapa butir dalam satu kegiatan, dan diagram <b>Lintas kegiatan</b> untuk dokumen yang dipakai lintas kegiatan.</li>
+              <li>Warna jalur: <b>hijau</b> yakin (dokumen yang sama disebut di kedua instrumen), <b>kuning</b> perlu dicek (beda tahun, format, atau cakupan), <b>merah</b> perlu koreksi manual (kaitan dari kesamaan topik, PIC yang memutuskan).</li>
+              <li>Klik jalur atau stasiun untuk melihat teks bukti yang diminta tiap butir, alasannya, dan apakah file yang sama sudah ada di folder Kukar. Geser dan perbesar peta dengan tombol + / − atau dua jari di HP.</li>
+            </ul>
             <h3>Isi instrumennya</h3>
             <ul>
               <li><b>Zona Integritas</b> sudah lengkap 114 butir, ditarik dari LKE 6403 milik PJ ZI, termasuk daftar jenis bukti dukung tiap butir dan tautan folder LKE-nya.</li>
@@ -295,36 +298,6 @@
               <li>Siapa yang boleh mengisi diatur di Google Drive — bagikan berkasnya ke pegawai dengan akses edit.</li>
             </ul>
             <p class="pd-tip">PINTU hanya membaca spreadsheet, tidak pernah mengubahnya. Jadi tim tetap bebas menambah kolom catatan sendiri di sebelah kanan tanpa mengganggu tampilan di PINTU.</p>
-          </section>
-          <section id="pd-persediaan">
-            <h2>Persediaan &amp; stok barang</h2>
-            <p>Menu <b>Persediaan</b> menampilkan stok ATK dan barang persediaan di gudang. Angkanya dibaca langsung dari spreadsheet <b>Form Permintaan</b> milik petugas gudang, jadi tidak perlu turun ke gudang hanya untuk tahu barangnya masih ada atau tidak.</p>
-            <h3>Sebelum mengusulkan pengadaan</h3>
-            <ul>
-              <li>Buka <b>Persediaan → Cek sebelum belanja</b>. Tulis daftar usulan, satu barang per baris, jumlah setelah tanda <b>=</b> (misalnya <i>Toner = 2</i>), lalu klik <b>Cek stok</b>.</li>
-              <li>Tiap barang diberi keputusan: <b>Ambil dari gudang</b>, <b>Ambil sebagian, ajukan sisanya</b>, atau <b>Ajukan pengadaan</b> karena tidak ada atau habis. Barang yang masih menumpuk di gudang tidak perlu dibeli lagi.</li>
-              <li><b>Salin hasil untuk PBJ</b> menyiapkan ringkasannya untuk dikirim ke PBJ bersama usulan.</li>
-            </ul>
-            <h3>Mengambil barang</h3>
-            <ul>
-              <li>Klik <b>Ambil barang</b> (atau tombol <b>Ambil</b> di baris barang). Pilih <b>tim kerja</b>, isi penerima, pilih barang dan jumlahnya, lalu <b>Catat pengambilan</b>.</li>
-              <li>Pengambilan ditulis di form permintaan tim itu, bulan berjalan, persis seperti petugas gudang mengisinya. Stok di spreadsheet langsung berkurang, dan kolom Keterangan diisi <i>PINTU · nama akun</i> sebagai jejak.</li>
-              <li>Barang dicatat atas nama <b>tim</b>, bukan perorangan, supaya barang yang diusulkan satu tim tidak terambil tim lain.</li>
-              <li>Jumlah tidak bisa melebihi stok. Kalau baris form tim bulan ini sudah terpakai semua, PINTU menambah baris di dalam blok bulan itu, sama seperti petugas gudang biasa menambah baris, sehingga rekap pengeluaran tetap ikut menghitung.</li>
-            </ul>
-            <h3>Riwayat &amp; form</h3>
-            <ul>
-              <li><b>Riwayat &amp; form</b> menampilkan isi form permintaan per tim per bulan, termasuk yang diisi langsung oleh petugas gudang.</li>
-              <li><b>Unduh PDF form</b> menghasilkan form permintaan ATK bulan itu siap cetak, dengan kolom tanda tangan. PDF hanya terbuka untuk akun yang punya akses ke spreadsheet.</li>
-              <li><b>Cetak / simpan PDF</b> menyusun form yang sama dari data di PINTU, jadi bisa dipakai semua pegawai. Di jendela cetak, pilih <i>Simpan sebagai PDF</i> untuk menyimpannya.</li>
-            </ul>
-            <h3>Untuk pengelola</h3>
-            <ul>
-              <li>Pemilik spreadsheet Form Permintaan membagikannya ke akun Google kantor sebagai <b>Editor</b> (atau Pelihat bila hanya untuk melihat stok).</li>
-              <li>Menu Persediaan → <b>Sumber data</b> → tempel link spreadsheet → Simpan. Di sana juga bisa diatur apakah kolom <b>Disetujui</b> diisi otomatis atau menunggu petugas gudang.</li>
-              <li>Link file <b>Excel (.xlsx)</b> di Drive juga diterima, tetapi hanya dibaca: stok, cek sebelum belanja, dan riwayat tampil, sedangkan pengambilan tidak bisa dicatat. Supaya bisa, buka file itu di Drive → <b>File → Simpan sebagai Google Spreadsheet</b>, minta petugas gudang mengisi salinan itu seterusnya, lalu tempel link salinannya di Sumber data.</li>
-              <li>Data barang, saldo awal, dan barang masuk tetap dikelola di spreadsheet seperti biasa. PINTU tidak mengubah tab STOK BARANG, PEROLEHAN, atau PENGELUARAN.</li>
-            </ul>
           </section>
           <section id="pd-kelola">
             <h2>Untuk pengelola</h2>
@@ -370,12 +343,13 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="assets/js/config.js?v=20261130i"></script>
-<script src="assets/js/kanal.js?v=20261130i"></script>
-<script src="assets/js/evaluasi.js?v=20261130i"></script>
-<script src="assets/js/bersama.js?v=20261130i"></script>
-<script src="assets/js/bukti-lke.js?v=20261130i"></script>
-<script src="assets/js/cari.js?v=20261130i"></script>
-<script src="assets/js/app.js?v=20261130i"></script>
+<script src="assets/js/config.js?v=20261207a"></script>
+<script src="assets/js/kanal.js?v=20261207a"></script>
+<script src="assets/js/evaluasi.js?v=20261207a"></script>
+<script src="assets/js/bersama.js?v=20261207a"></script>
+<script src="assets/js/bukti-lke.js?v=20261207a"></script>
+<script src="assets/js/jalur.js?v=20261207a"></script>
+<script src="assets/js/cari.js?v=20261207a"></script>
+<script src="assets/js/app.js?v=20261207a"></script>
 </body>
 </html>

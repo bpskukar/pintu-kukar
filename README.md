@@ -21,7 +21,6 @@ browser, jadi hasil muncul saat pegawai mengetik.
 | Otomatis | Daftar berkas diperbarui setiap 15 menit dan didaftar ulang penuh setiap malam pukul 02.00 WITA. |
 | Kanal BPS Kukar | Satu halaman berisi semua pintu kantor: SATU KUKAR 2026, Peta Finder, aplikasi BPS, berkas kepegawaian, SAKIP, SE2026, media sosial, dan arsip SATU KUKAR 2025/2024. Daftarnya ada di `assets/js/kanal.js`. |
 | Monev mingguan tim | Rencana & target bulanan tiap tim kerja, realisasi dicatat per minggu (M1 = tgl 1–7, dst). Dasbor capaian, status lapor, kendala, tren 6 bulan, dan unduh CSV. |
-| Persediaan | Stok ATK dan barang persediaan dari spreadsheet Form Permintaan gudang. **Cek sebelum belanja**: daftar usulan dicocokkan ke stok (ambil dari gudang / ajukan pengadaan). **Ambil barang**: dicatat atas nama tim di form permintaan bulan berjalan, stok langsung berkurang. **Riwayat & form**: isi form per tim per bulan dan unduh PDF siap cetak. |
 | Pasang di HP | Bisa dipasang seperti aplikasi (PWA). |
 
 ## Cara kerja singkat
@@ -85,15 +84,6 @@ Website hanya mengunduh **perubahan** sejak kunjungan terakhir, bukan daftar len
 - **Minggu:** M1 tanggal 1–7, M2 tanggal 8–14, M3 tanggal 15–21, M4 tanggal 22–28, M5 sisa tanggal.
 - **Data tersimpan di** spreadsheet database PINTU, pada sheet `Tim`, `Rencana`, dan `Monev`. Sheet dibuat otomatis saat menu Monev pertama kali dibuka — tidak perlu menjalankan `pasang` ulang.
 
-## Persediaan
-
-- **Sumber:** spreadsheet *Form Permintaan* milik petugas gudang (tab `STOK BARANG`, satu tab form per tim dengan blok JANUARI–DESEMBER, tab `NAMA PEGAWAI`). Link-nya disimpan di database PINTU lewat menu Persediaan → **Sumber data**, tidak di GitHub.
-- **Sumber Excel (.xlsx):** link file Excel di Drive juga diterima dan dibaca langsung dari file (nilai rumus tersimpan), tetapi hanya baca: stok, cek, dan riwayat tampil; **Ambil barang** ditolak dengan petunjuk *File → Simpan sebagai Google Spreadsheet*. Unduh PDF diganti **Cetak / simpan PDF** yang disusun dari data PINTU.
-- **Akses:** bagikan spreadsheet ke akun Google kantor sebagai **Editor** supaya pengambilan bisa dicatat; dengan akses Pelihat PINTU hanya menampilkan stok.
-- **Yang ditulis PINTU:** saat pegawai mengambil barang, PINTU mengisi baris kosong pertama di blok bulan berjalan pada tab tim yang dipilih: kolom C (Nama Barang), D (Diminta), E (Disetujui, bila *setujui otomatis* aktif), G (Penerima), H (Tanggal), I (Keterangan `PINTU · nama akun`). Kolom F (Satuan) dan semua rumus tidak disentuh, sehingga Keluar dan Stok di `STOK BARANG` menghitung sendiri. Bila baris blok bulan itu sudah habis, PINTU menyisipkan baris **di dalam** blok (sebelum baris terakhir, isi lama dipertahankan urutannya) seperti petugas gudang menambah baris manual, sehingga rentang SUMIF di `PENGELUARAN` ikut melebar.
-- **Jejak audit:** setiap pengambilan juga dicatat di sheet `Persediaan` pada database PINTU dan di Riwayat.
-- **Pemasangan backend:** tambahkan berkas skrip `Persediaan` berisi `apps-script/Persediaan.gs`, tempel `Kode.gs` terbaru, lalu **Terapkan → Kelola deployment → Versi baru**.
-
 ## Struktur
 ```
 index.html              halaman utama + panduan
@@ -104,5 +94,4 @@ assets/js/cari.js       mesin pencari di browser
 assets/js/app.js        aplikasi
 sw.js, manifest.webmanifest, assets/img/   aplikasi terpasang (PWA)
 apps-script/Kode.gs     backend Google Apps Script
-apps-script/Persediaan.gs  stok barang & pengambilan ATK (berkas skrip terpisah di proyek yang sama)
 ```
