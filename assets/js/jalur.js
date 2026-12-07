@@ -23,7 +23,7 @@
   var VIEWS = [["ZI", "ZI"], ["PEKPPP", "PEKPPP"], ["PPID", "PPID"], ["SAKIP", "SAKIP"], ["LINTAS", "Lintas kegiatan"]];
 
   var D = null, J = {}, SL = {}, SEV = {}, muat = false, galat = "", antre = [];
-  var S = { mode: "dok", dok: null, butir: null, ev: "", cari: "", view: "ZI", sel: null, q: "", filt: { Y: true, C: true, M: true } };
+  var S = { mode: "dok", dok: null, butir: null, ev: "", cari: "", view: "ZI", lt: "kota", sel: null, prev: null, q: "", filt: { Y: true, C: true, M: true } };
   var OPS = { data: "assets/data/jalur-bukti.json", hash: "#/evaluasi/jalur" };
   var vb = { x: 0, y: 0, w: 100, h: 100 };
   var root = null, ro = null;
@@ -36,6 +36,10 @@
   var CW = { ".": 2.7, "–": 6.2, " ": 3 };
   function tw(t, sz) { var w = 0; for (var i = 0; i < t.length; i++) { var ch = t[i]; w += CW[ch] != null ? CW[ch] : /\d/.test(ch) ? 6.1 : /[A-Z]/.test(ch) ? 6.9 : 5.7; } return w * (sz || 12) / 12; }
   function onView(lid, v) { return J[lid].stops.filter(function (s) { return D.stasiun[s.st].ev === v; }).length >= 2; }
+  function kotaAktif() { return S.view === "LINTAS" && S.lt === "kota"; }
+  function kunciPeta() { return S.view === "LINTAS" ? "KOTA" : S.view; }
+  function distrikDari(sid) { var v = D.stasiun[sid]; if (!v) return ""; if (v.ev === "ZI") return "ZI:" + v.area; if (v.ev === "PEKPPP") return "PEKPPP:" + String(v.kode).split(".")[0]; return v.ev + ":" + String(v.kode).charAt(0); }
+  function hashPeta() { return "peta/" + S.view.toLowerCase() + (S.view === "LINTAS" && S.lt === "tabel" ? "/tabel" : ""); }
   function sempit() { return window.matchMedia && window.matchMedia("(max-width: 900px)").matches; }
   var subTerakhir = null;
   function setHash(sub) { subTerakhir = sub || ""; if (history.replaceState) history.replaceState(null, "", OPS.hash + (sub ? "/" + sub : "")); }
@@ -115,7 +119,7 @@
       /* --- mode peta --- */
       '<section class="jb-petamode" id="jb-petamode" hidden>' +
       '<div class="jb-tabs" role="tablist" aria-label="Pilih peta">' + tabs + "</div>" +
-      '<div class="jb-tools">' + ["Y", "C", "M"].map(function (k) { return '<button type="button" class="jb-chip" data-jb-f="' + k + '" aria-pressed="' + S.filt[k] + '"><i style="background:' + TC[k] + '"></i>' + TN[k] + "</button>"; }).join("") +
+      '<div class="jb-tools"><div class="jb-lt" role="group" aria-label="Bentuk peta lintas kegiatan" hidden><button type="button" data-jb-lt="kota">Peta antarkota</button><button type="button" data-jb-lt="tabel">Tabel dokumen</button></div>' + ["Y", "C", "M"].map(function (k) { return '<button type="button" class="jb-chip" data-jb-f="' + k + '" aria-pressed="' + S.filt[k] + '"><i style="background:' + TC[k] + '"></i>' + TN[k] + "</button>"; }).join("") +
       '<input class="jb-cari" id="jb-q" type="search" placeholder="Cari di peta, mis. LAKIN atau 4.2.d" aria-label="Cari di peta" value="' + esc(S.q) + '">' +
       '<div class="jb-zoom"><button type="button" data-jb-z="-1" aria-label="Perkecil">−</button><button type="button" data-jb-z="1" aria-label="Perbesar">+</button><button type="button" data-jb-z="0" aria-label="Pas layar">⤢</button></div></div>' +
       '<div class="jb-kerja"><div class="jb-wadah"><div class="jb-peta" id="jb-peta"><svg id="jb-svg" aria-label="Peta jalur bukti dukung"></svg></div><div class="jb-strip" id="jb-strip" hidden></div><div class="jb-legenda" id="jb-legenda"></div><div class="jb-tip" id="jb-tip" hidden></div></div>' +
@@ -138,24 +142,29 @@
       bukaDok(t.getAttribute("data-d"), true);
     };
     q1(".jb-tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) pilihView(b.getAttribute("data-jb-v"), true); };
+    q1(".jb-lt").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.lt = b.getAttribute("data-jb-lt"); S.sel = null; S.prev = null; pilihView("LINTAS", true); };
     each(qa(".jb-chip"), function (b) { b.onclick = function () { var k = b.getAttribute("data-jb-f"); S.filt[k] = !S.filt[k]; b.setAttribute("aria-pressed", S.filt[k]); paint(); }; });
     q1("#jb-q").oninput = function (e) { S.q = e.target.value.trim().toLowerCase(); S.sel = null; paint(); panel(); };
     q1(".jb-zoom").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var z = +b.getAttribute("data-jb-z"); if (z === 0) fit(); else zoomAt(z > 0 ? 1.35 : 1 / 1.35); };
     q1("#jb-panel").onclick = function (e) {
-      var t = e.target.closest("[data-d],[data-b],[data-kembali]"); if (!t) return;
-      if (t.hasAttribute("data-kembali")) { S.sel = null; paint(); panel(); return; }
+      var t = e.target.closest("[data-d],[data-b],[data-kembali],[data-k],[data-g],[data-p],[data-kota]"); if (!t) return;
+      if (t.hasAttribute("data-kembali")) { S.sel = S.prev || null; S.prev = null; paint(); panel(); return; }
       if (t.getAttribute("data-b")) { bukaStasiun(t.getAttribute("data-b")); return; }
-      S.sel = { t: "l", id: t.getAttribute("data-d") }; paint(); panel();
+      if (t.getAttribute("data-kota")) { S.sel = null; S.prev = null; pilihView(t.getAttribute("data-kota"), true); return; }
+      var baru = t.getAttribute("data-k") ? { t: "k", id: t.getAttribute("data-k") } : t.getAttribute("data-g") ? { t: "g", id: t.getAttribute("data-g") } :
+        t.getAttribute("data-p") ? { t: "p", id: t.getAttribute("data-p") } : { t: "l", id: t.getAttribute("data-d") };
+      S.prev = S.sel && S.sel.t !== "l" ? S.sel : (baru.t === "l" ? S.prev : null);
+      S.sel = baru; paint(); panel();
     };
     setupPan();
     if (ro) ro.disconnect();
-    if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (!root || !document.body.contains(root)) { ro.disconnect(); return; } if (S.mode !== "peta") return; if (S.view === "LINTAS") drawStrip(); else fit(); }); ro.observe(q1(".jb-wadah")); }
+    if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (!root || !document.body.contains(root)) { ro.disconnect(); return; } if (S.mode !== "peta") return; if (S.view === "LINTAS" && S.lt !== "kota") drawStrip(); else fit(); }); ro.observe(q1(".jb-wadah")); }
   }
   function gantiMode(m, ubahHash) {
     S.mode = m;
     each(qa(".jb-mode button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-jb-mode") === m ? "true" : "false"); });
     q1("#jb-dok").hidden = m !== "dok"; q1("#jb-petamode").hidden = m !== "peta";
-    if (m === "peta") { pilihView(S.view, false); if (ubahHash) setHash("peta/" + S.view.toLowerCase()); }
+    if (m === "peta") { pilihView(S.view, false); if (ubahHash) setHash(hashPeta()); }
     else { daftar(); if (ubahHash) setHash(S.dok ? "dok/" + S.dok : ""); }
   }
 
@@ -274,15 +283,23 @@
 
   /* =================== MODE PETA JALUR =================== */
   function pilihView(v, ubahHash) {
-    if (S.sel && S.sel.t === "l" && v !== "LINTAS" && !onView(S.sel.id, v)) S.sel = null;
-    if (S.sel && S.sel.t === "s" && D.stasiun[S.sel.id].ev !== v) S.sel = null;
+    var kota = v === "LINTAS" && S.lt === "kota";
+    if (S.sel && S.sel.t === "l" && (v === "LINTAS" ? !J[S.sel.id].lintas : !onView(S.sel.id, v))) S.sel = null;
+    if (S.sel && S.sel.t === "s" && (v === "LINTAS" || D.stasiun[S.sel.id].ev !== v)) S.sel = null;
+    if (S.sel && /^[kgp]$/.test(S.sel.t) && !kota) S.sel = null;
+    if (!S.sel) S.prev = null;
     S.view = v;
-    if (ubahHash) setHash("peta/" + v.toLowerCase());
+    if (ubahHash) setHash(hashPeta());
     each(qa(".jb-tabs button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-jb-v") === v ? "true" : "false"); });
-    var net = v !== "LINTAS";
+    var net = v !== "LINTAS" || kota;
     q1("#jb-peta").hidden = !net; q1("#jb-strip").hidden = net; q1(".jb-zoom").style.visibility = net ? "visible" : "hidden";
-    if (net) drawNet(); else drawStrip();
-    legend(); paint(); panel();
+    q1(".jb-lt").hidden = v !== "LINTAS";
+    each(qa(".jb-lt button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-jb-lt") === S.lt ? "true" : "false"); });
+    each(qa(".jb-chip"), function (b) { b.hidden = kota; });
+    q1("#jb-q").placeholder = kota ? "Cari dokumen atau butir, mis. SKD atau 6.4.a" : "Cari di peta, mis. LAKIN atau 4.2.d";
+    legend();
+    if (v !== "LINTAS") drawNet(); else if (kota) drawKota(); else drawStrip();
+    paint(); panel();
   }
   function drawNet() {
     var V = D.peta[S.view], out = [];
@@ -307,10 +324,16 @@
     fit();
   }
   function fit() {
-    if (!D || S.view === "LINTAS" || !root || S.mode !== "peta") return;
-    var b = D.peta[S.view].box, el = q1("#jb-peta"), cw = el.clientWidth || 800, ch = el.clientHeight || 600;
-    var bw = b[2] - b[0], bh = b[3] - b[1], k = Math.min(cw / bw, ch / bh);
-    vb.w = cw / k; vb.h = ch / k; vb.x = b[0] - (vb.w - bw) / 2; vb.y = b[1] - (vb.h - bh) / 2; setVB();
+    if (!D || !root || S.mode !== "peta" || (S.view === "LINTAS" && S.lt !== "kota")) return;
+    var b = D.peta[kunciPeta()].box, el = q1("#jb-peta"), cw = el.clientWidth || 800;
+    /* di layar sempit, tinggi peta antarkota mengikuti bentuk petanya (tidak menyisakan ruang kosong) */
+    var hk = kotaAktif() && sempit() ? Math.round(cw * (b[3] - b[1]) / (b[2] - b[0])) + 24 + "px" : "";
+    if (el.style.height !== hk) { el.style.height = hk; el.style.minHeight = hk ? "0" : ""; }
+    var ch = el.clientHeight || 600;
+    /* peta antarkota: sisakan ruang untuk legenda di bawah agar tidak menutupi kota */
+    var lh = kotaAktif() ? (q1("#jb-legenda").offsetHeight || 0) + 14 : 0, ch2 = Math.max(ch - lh, ch * 0.6);
+    var bw = b[2] - b[0], bh = b[3] - b[1], k = Math.min(cw / bw, ch2 / bh);
+    vb.w = cw / k; vb.h = ch / k; vb.x = b[0] - (vb.w - bw) / 2; vb.y = b[1] - (ch2 / k - bh) / 2; setVB();
   }
   function setVB() {
     var svg = q1("#jb-svg"); if (!svg) return;
@@ -350,11 +373,14 @@
   }
   function target(e) {
     var t = document.elementFromPoint(e.clientX, e.clientY); if (!t || !root.contains(t)) return null;
-    var g = t.closest("[data-s],[data-l]"); if (!g) return null;
+    var g = t.closest("[data-s],[data-l],[data-k],[data-g],[data-kota]"); if (!g) return null;
+    if (g.getAttribute("data-kota")) return { t: "kota", id: g.getAttribute("data-kota") };
+    if (g.getAttribute("data-k")) return { t: "k", id: g.getAttribute("data-k") };
+    if (g.getAttribute("data-g")) return { t: "g", id: g.getAttribute("data-g") };
     return g.getAttribute("data-s") ? { t: "s", id: g.getAttribute("data-s") } : { t: "l", id: g.getAttribute("data-l") };
   }
   var hovL = null;
-  function unhov() { if (hovL) qa('#jb-svg .e[data-l="' + hovL + '"]').forEach(function (x) { x.classList.remove("hov"); }); hovL = null; }
+  function unhov() { if (hovL) qa('#jb-svg .e[data-l="' + hovL + '"], #jb-svg .e[data-g="' + hovL + '"]').forEach(function (x) { x.classList.remove("hov"); }); hovL = null; }
   function letakTip(e, h) {
     var tip = q1("#jb-tip"), r = q1(".jb-wadah").getBoundingClientRect();
     tip.innerHTML = h; tip.hidden = false;
@@ -364,11 +390,16 @@
   function hover(e) {
     var t = target(e); unhov();
     if (!t) { q1("#jb-tip").hidden = true; return; }
+    if (t.t === "kota") { letakTip(e, "<b>Kota " + esc(t.id) + "</b> · " + esc(EVF[t.id]) + "<br>Klik untuk membuka peta detail kota ini"); return; }
+    if (t.t === "g") { hovL = t.id; qa('#jb-svg .e[data-g="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var g = garisKota(t.id); letakTip(e, "<b>Jalur " + esc(g.nama) + "</b><br>" + g.dok.length + " dokumen · " + g.ev.join(", ")); return; }
+    if (t.t === "k") { var k = D.peta.KOTA.stasiun[t.id]; letakTip(e, "<b>" + esc(k.ev + " · " + k.kode) + "</b> " + esc(k.nama) + "<br>" + k.dok.length + " dokumen di sini dipakai juga di kota lain"); return; }
     if (t.t === "l") { hovL = t.id; qa('#jb-svg .e[data-l="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var j = J[t.id]; letakTip(e, "<b>" + esc(j.nama) + "</b><br>" + j.stops.length + " butir · " + j.ev.join(", ")); }
     else { letakTip(e, "<b>" + esc(D.stasiun[t.id].ev + " · " + kodeTampil(t.id)) + "</b> · " + (SL[t.id] || []).length + " dokumen<br>" + esc(short(judulButir(t.id), 120))); }
   }
   function pick(e) {
     var t = target(e);
+    if (t && t.t === "kota") { S.sel = null; S.prev = null; q1("#jb-tip").hidden = true; pilihView(t.id, true); return; }
+    S.prev = null;
     S.sel = t && !(S.sel && S.sel.t === t.t && S.sel.id === t.id) ? t : null;
     q1("#jb-tip").hidden = true; paint(); panel();
   }
@@ -385,7 +416,7 @@
   }
   function paint() {
     if (!root || S.mode !== "peta") return;
-    if (S.view === "LINTAS") { paintStrip(); return; }
+    if (S.view === "LINTAS") { if (S.lt === "kota") paintKota(); else paintStrip(); return; }
     var svg = q1("#jb-svg"); if (!svg) return;
     qa("#jb-svg .e, #jb-svg .hit").forEach(function (p) { p.classList.toggle("off", !S.filt[p.getAttribute("data-c")]); });
     var vis = {}, visS = {};
@@ -467,7 +498,111 @@
       g.querySelector(".row-bg").classList.toggle("on", !!(S.sel && S.sel.t === "l" && S.sel.id === id));
     });
   }
+
+  /* =================== PETA ANTARKOTA (lintas kegiatan) =================== */
+  function garisKota(t) { var g = null; D.peta.KOTA.garis.forEach(function (x) { if (x.t === t) g = x; }); return g; }
+  function sw(i) { return '<i class="jb-sw kf' + i + '"></i>'; }
+  function drawKota() {
+    var K = D.peta.KOTA, o = [];
+    o.push("<g>");
+    K.kota.forEach(function (k) {
+      o.push('<rect class="kotak" style="--c:' + EVC[k.ev] + '" x="' + k.x0 + '" y="' + k.y0 + '" width="' + (k.x1 - k.x0) + '" height="' + (k.y1 - k.y0) + '" rx="18"/>');
+    });
+    o.push("</g><g>");
+    K.tepi.forEach(function (e) { var i = garisKota(e.t).i; o.push('<path class="e k' + i + '" d="M' + e.p.map(function (p) { return p.join(" "); }).join("L") + '" data-g="' + esc(e.t) + '" style="stroke-width:5.2px"/>'); });
+    K.tepi.forEach(function (e) { o.push('<path class="hit" d="M' + e.p.map(function (p) { return p.join(" "); }).join("L") + '" data-g="' + esc(e.t) + '"/>'); });
+    o.push("</g><g>");
+    K.lencana.forEach(function (b) {
+      var i = garisKota(b.t).i;
+      o.push('<g class="bd" data-g="' + esc(b.t) + '"><rect class="kf' + i + '" x="' + (b.x - b.w / 2) + '" y="' + (b.y - 8) + '" width="' + b.w + '" height="16" rx="8"/><text class="kbt" x="' + b.x + '" y="' + (b.y + 3.8) + '" text-anchor="middle" font-size="10.5" font-weight="700">' + esc(b.teks) + "</text></g>");
+    });
+    o.push("</g><g>");
+    K.kota.forEach(function (k) {
+      o.push('<g class="kjudul" data-kota="' + k.ev + '"><text class="g' + k.ev + '" x="' + k.tx + '" y="' + k.ty + '" font-size="15" font-weight="700">' + esc(k.judul) + ' <tspan class="kpanah">›</tspan></text><text class="g' + k.ev + '" x="' + k.tx + '" y="' + (k.ty + 15) + '" font-size="12">' + esc(k.sub) + "</text></g>");
+    });
+    Object.keys(K.stasiun).forEach(function (id) {
+      var s = K.stasiun[id];
+      o.push('<circle class="st" cx="' + s.x + '" cy="' + s.y + '" r="' + s.r + '" data-k="' + esc(id) + '"/>');
+      var t = '<text class="klbl" x="' + s.lx + '" y="' + s.ly + '" text-anchor="' + s.a + '" data-k="' + esc(id) + '"><tspan class="g' + s.ev + '" font-weight="700" font-size="12">' + esc(s.kode) + '</tspan><tspan class="kjml" font-size="12"> · ' + s.dok.length + " dok</tspan>";
+      s.baris.forEach(function (b) { t += '<tspan x="' + s.lx + '" dy="15">' + esc(b) + "</tspan>"; });
+      o.push(t + "</text>");
+    });
+    o.push("</g>");
+    q1("#jb-svg").innerHTML = o.join("");
+    fit();
+  }
+  function cocokKota() {
+    /* hasil cari: dokumen lintas yang cocok + distrik dari butir yang cocok */
+    var K = D.peta.KOTA, dok = {}, st = {};
+    if (!S.q) return { dok: dok, st: st };
+    D.jalur.forEach(function (j) { if (j.lintas && (j.cari.indexOf(S.q) >= 0 || j.cariButir.some(function (b) { return b.t.indexOf(S.q) >= 0; }))) dok[j.id] = 1; });
+    Object.keys(D.stasiun).forEach(function (sid) {
+      var s = D.stasiun[sid], k = distrikDari(sid);
+      if (!K.stasiun[k] || !(SL[sid] || []).some(function (l) { return J[l].lintas; })) return;
+      if ((s.ev + " " + s.kode + " " + kodeTampil(sid) + " " + s.judul).toLowerCase().indexOf(S.q) >= 0) st[k] = 1;
+    });
+    return { dok: dok, st: st };
+  }
+  function paintKota() {
+    var svg = q1("#jb-svg"), K = D.peta.KOTA; if (!svg) return;
+    qa("#jb-svg .on, #jb-svg .on2, #jb-svg .hl").forEach(function (x) { x.classList.remove("on", "on2", "hl"); });
+    var onG = {}, onK = {}, onK2 = {}, sel = S.sel;
+    function pakaiDok(id, kotaSaja) { var j = J[id]; if (!j) return; onG[j.tema] = 1; (K.dok[id] || []).forEach(function (k) { if (!kotaSaja || kotaSaja.indexOf(K.stasiun[k].ev) >= 0) onK2[k] = 1; }); }
+    if (sel && sel.t === "k") { onK[sel.id] = 1; K.stasiun[sel.id].dok.forEach(function (d) { pakaiDok(d); }); }
+    else if (sel && sel.t === "g") { onG[sel.id] = 1; garisKota(sel.id).urut.forEach(function (k) { onK2[k] = 1; }); }
+    else if (sel && sel.t === "l") { pakaiDok(sel.id); Object.keys(onK2).forEach(function (k) { onK[k] = 1; }); }
+    else if (sel && sel.t === "p") { var pr = sel.id.split("|"); Object.keys(K.dok).forEach(function (d) { var e = J[d].ev; if (e.indexOf(pr[0]) >= 0 && e.indexOf(pr[1]) >= 0) pakaiDok(d, pr); }); }
+    else if (S.q) { var m = cocokKota(); Object.keys(m.dok).forEach(function (d) { pakaiDok(d); }); Object.keys(m.st).forEach(function (k) { onK[k] = 1; }); Object.keys(onK2).forEach(function (k) { onK[k] = 1; }); }
+    svg.classList.toggle("dim", !!sel || !!S.q);
+    qa("#jb-svg .e[data-g], #jb-svg .bd[data-g]").forEach(function (x) { if (onG[x.getAttribute("data-g")]) x.classList.add("on"); });
+    qa("#jb-svg [data-k]").forEach(function (x) { var k = x.getAttribute("data-k"); if (onK[k]) x.classList.add("on"); else if (onK2[k]) x.classList.add("on2"); });
+    qa("#jb-svg circle[data-k]").forEach(function (c) { if (onK[c.getAttribute("data-k")]) c.classList.add("hl"); });
+  }
+  function itemDok(j) { var he = hitungEv(j); return '<button type="button" class="jb-dokitem" data-d="' + j.id + '"><span class="jb-dokitem-nama">' + esc(j.nama) + '</span><span class="jb-dokitem-meta">' + EVS.filter(function (e) { return he[e]; }).map(function (e) { return pilEv(e, he[e]); }).join("") + "</span></button>"; }
+  function perTema(list) {
+    var g = {}; list.forEach(function (j) { (g[j.tema] = g[j.tema] || []).push(j); });
+    return URUT_TEMA.filter(function (t) { return g[t]; }).map(function (t) { var gk = garisKota(t); return "<h3>" + (gk ? sw(gk.i) : "") + esc(TEMA[t] || t) + ' <span class="jb-redup">' + g[t].length + '</span></h3><div class="jb-daftar-dok">' + g[t].sort(function (a, b) { return b.stops.length - a.stops.length; }).map(itemDok).join("") + "</div>"; }).join("");
+  }
+  function panelKota() {
+    var K = D.peta.KOTA, sel = S.sel, kb = '<button type="button" class="jb-kembali" data-kembali>← ' + (S.prev ? "Kembali" : "Peta antarkota") + "</button>";
+    if (sel && sel.t === "k") {
+      var s = K.stasiun[sel.id], lain = {};
+      s.dok.forEach(function (d) { J[d].ev.forEach(function (e) { if (e !== s.ev) lain[e] = (lain[e] || 0) + 1; }); });
+      return kb + '<p class="jb-kicker">Kota ' + esc(s.ev) + " · " + esc(EVF[s.ev]) + "</p><h2>" + esc(s.kode) + " · " + esc(s.nama) + "</h2>" +
+        "<p>" + s.dok.length + " dokumen di stasiun ini dipakai juga di kota lain: " + EVS.filter(function (e) { return lain[e]; }).map(function (e) { return pilEv(e, lain[e]); }).join(" ") + "</p>" +
+        '<p><button type="button" class="jb-tbl" data-kota="' + s.ev + '">Lihat peta detail Kota ' + esc(s.ev) + " ›</button></p>" +
+        perTema(s.dok.map(function (d) { return J[d]; }));
+    }
+    if (sel && sel.t === "g") {
+      var g = garisKota(sel.id), byKota = {};
+      g.urut.forEach(function (k) { var st = K.stasiun[k]; (byKota[st.ev] = byKota[st.ev] || []).push(k); });
+      return kb + "<h2>" + sw(g.i) + "Jalur " + esc(g.nama) + "</h2><p>" + g.dok.length + " dokumen bertema " + esc(g.nama.toLowerCase()) + " yang dipakai di lebih dari satu kota.</p>" +
+        "<h3>Berhenti di</h3>" + EVS.filter(function (e) { return byKota[e]; }).map(function (e) {
+          return '<div class="jb-henti">' + pilEv(e) + byKota[e].map(function (k) { var st = K.stasiun[k]; return '<button type="button" class="jb-henti-st" data-k="' + esc(k) + '">' + esc(st.kode) + "</button>"; }).join("") + "</div>";
+        }).join("") +
+        "<h3>Dokumen</h3><div class=\"jb-daftar-dok\">" + g.dok.map(function (d) { return J[d]; }).sort(function (a, b) { return b.stops.length - a.stops.length; }).map(itemDok).join("") + "</div>";
+    }
+    if (sel && sel.t === "p") {
+      var pr = sel.id.split("|"), ls = D.jalur.filter(function (j) { return j.lintas && j.ev.indexOf(pr[0]) >= 0 && j.ev.indexOf(pr[1]) >= 0; });
+      return kb + "<h2>" + pilEv(pr[0]) + " ↔ " + pilEv(pr[1]) + "</h2><p>" + ls.length + " dokumen dipakai di kedua kota. Cukup disiapkan sekali.</p>" + perTema(ls);
+    }
+    if (S.q) {
+      var m = cocokKota(), ld = Object.keys(m.dok).map(function (d) { return J[d]; });
+      return "<h2>Hasil cari</h2><p>" + ld.length + " dokumen lintas kegiatan cocok dengan “" + esc(S.q) + "”.</p>" + perTema(ld);
+    }
+    var tot = Object.keys(K.dok).length;
+    return "<h2>Peta antarkota</h2><p>Tiap kegiatan digambar sebagai <b>kota</b>. <b>Stasiun</b> = area, aspek, atau bagian di kota itu. Tiap <b>jalur berwarna</b> = kelompok dokumen (" + tot + " dokumen) yang dipakai di lebih dari satu kota. Klik stasiun untuk melihat dokumennya, atau klik nama kota untuk peta detailnya.</p>" +
+      "<h3>Penghubung antarkota</h3><div class=\"jb-pasangan\">" + Object.keys(K.pasangan).map(function (p) { var pr = p.split("|"); return '<button type="button" data-p="' + p + '">' + pilEv(pr[0]) + '<span class="jb-panah">↔</span>' + pilEv(pr[1]) + "<b>" + K.pasangan[p] + "</b> dokumen</button>"; }).join("") + "</div>" +
+      "<h3>" + K.garis.length + " jalur</h3><div class=\"jb-daftar-dok\">" + K.garis.map(function (g) { return '<button type="button" class="jb-dokitem" data-g="' + esc(g.t) + '"><span class="jb-dokitem-nama">' + sw(g.i) + "Jalur " + esc(g.nama) + '</span><span class="jb-dokitem-meta jb-redup">' + g.dok.length + " dokumen · " + g.ev.join(", ") + "</span></button>"; }).join("") + "</div>";
+  }
+  function legendKota() {
+    q1("#jb-legenda").hidden = true; return;
+    q1("#jb-legenda").innerHTML = '<div class="jb-baris">' + D.peta.KOTA.garis.map(function (g) { return '<span class="jb-key">' + sw(g.i) + esc(g.nama) + "</span>"; }).join("") + "</div>" +
+      '<div class="jb-baris"><span class="jb-key"><svg width="16" height="16"><circle class="st" cx="8" cy="8" r="6" stroke-width="2"/></svg>stasiun = area/aspek/bagian; makin besar = makin banyak jalur</span></div><div class="jb-baris jb-redup">Klik nama kota untuk peta detailnya · geser untuk memindah · + / − untuk perbesar</div>';
+  }
   function legend() {
+    if (kotaAktif()) { legendKota(); return; }
+    q1("#jb-legenda").hidden = false;
     var ln = ["Y", "C", "M"].map(function (k) { return '<span class="jb-key"><i style="background:' + TC[k] + '"></i>' + TN[k] + "</span>"; }).join("");
     q1("#jb-legenda").innerHTML = S.view === "LINTAS"
       ? '<div class="jb-baris">' + ln + '</div><div class="jb-baris"><span class="jb-key"><svg width="22" height="22"><circle class="sst sZI" cx="11" cy="11" r="8" stroke-width="2.5"/><text class="ink" x="11" y="14.5" font-size="10" text-anchor="middle" font-weight="700">3</text></svg>jumlah butir di kegiatan itu</span><span class="jb-key"><svg width="22" height="12"><line class="tY" x1="0" y1="6" x2="22" y2="6" stroke-width="4"/><circle class="sPEKPPP bg" cx="11" cy="6" r="3" stroke-width="1.5"/></svg>lewat tanpa berhenti</span></div>'
@@ -475,7 +610,8 @@
   }
   function panel() {
     var P = q1("#jb-panel"), h = "";
-    if (S.sel && S.sel.t === "l") h = '<button type="button" class="jb-kembali" data-kembali>← Daftar jalur</button>' + halamanDok(J[S.sel.id], false);
+    if (kotaAktif() && !(S.sel && S.sel.t === "l")) { P.innerHTML = panelKota(); P.scrollTop = 0; return; }
+    if (S.sel && S.sel.t === "l") h = '<button type="button" class="jb-kembali" data-kembali>← ' + (S.prev ? "Kembali" : "Daftar jalur") + "</button>" + halamanDok(J[S.sel.id], false);
     else if (S.sel && S.sel.t === "s") h = halamanButir(S.sel.id, false);
     else {
       var list = S.q ? matches().filter(function (x) { return x.t === "l"; }).map(function (x) { return J[x.id]; }) :
@@ -496,11 +632,11 @@
   function terapkanSub(sub) {
     var p = String(sub || "").split("/");
     if (p[0] === "dok") { S.mode = "dok"; if (p[1] && J[p[1]]) { S.dok = p[1]; S.butir = null; } }
-    else if (p[0] === "peta") { S.mode = "peta"; var v = String(p[1] || "").toUpperCase(); if (VIEWS.some(function (x) { return x[0] === v; })) S.view = v; }
+    else if (p[0] === "peta") { S.mode = "peta"; var v = String(p[1] || "").toUpperCase(); if (VIEWS.some(function (x) { return x[0] === v; })) S.view = v; if (v === "LINTAS") S.lt = p[2] === "tabel" ? "tabel" : "kota"; }
     else if (VIEWS.some(function (x) { return x[0] === p[0].toUpperCase(); }) && p[0]) { S.mode = "peta"; S.view = p[0].toUpperCase(); }
   }
   window.PintuJalur = {
-    /* el: wadah; sub: "", "dok/<id>", "peta/<zi|pekppp|ppid|sakip|lintas>"; ops: {data, hash} */
+    /* el: wadah; sub: "", "dok/<id>", "peta/<zi|pekppp|ppid|sakip|lintas>", "peta/lintas/tabel"; ops: {data, hash} */
     tampil: function (el, sub, versi, ops) {
       if (ops) { if (ops.data) OPS.data = ops.data; if (ops.hash != null) OPS.hash = ops.hash; }
       if (!versi) { var sc = document.querySelector('script[src*="jalur.js"]'), mv = sc && /[?&]v=([\w-]+)/.exec(sc.getAttribute("src")); versi = mv ? mv[1] : "1"; }
