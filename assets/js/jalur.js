@@ -122,7 +122,7 @@
       '<div class="jb-tools"><div class="jb-lt" role="group" aria-label="Bentuk peta lintas kegiatan" hidden><button type="button" data-jb-lt="kota">Peta antarkota</button><button type="button" data-jb-lt="tabel">Tabel dokumen</button></div>' + ["Y", "C", "M"].map(function (k) { return '<button type="button" class="jb-chip" data-jb-f="' + k + '" aria-pressed="' + S.filt[k] + '"><i style="background:' + TC[k] + '"></i>' + TN[k] + "</button>"; }).join("") +
       '<input class="jb-cari" id="jb-q" type="search" placeholder="Cari di peta, mis. LAKIN atau 4.2.d" aria-label="Cari di peta" value="' + esc(S.q) + '">' +
       '<div class="jb-zoom"><button type="button" data-jb-z="-1" aria-label="Perkecil">−</button><button type="button" data-jb-z="1" aria-label="Perbesar">+</button><button type="button" data-jb-z="0" aria-label="Pas layar">⤢</button></div></div>' +
-      '<div class="jb-kerja"><div class="jb-wadah"><div class="jb-peta" id="jb-peta"><svg id="jb-svg" aria-label="Peta jalur bukti dukung"></svg></div><div class="jb-strip" id="jb-strip" hidden></div><div class="jb-legenda" id="jb-legenda"></div><div class="jb-tip" id="jb-tip" hidden></div></div>' +
+      '<div class="jb-kerja"><div class="jb-wadah"><div class="jb-peta" id="jb-peta"><svg id="jb-svg" aria-label="Peta jalur bukti dukung"></svg></div><div class="jb-strip" id="jb-strip" hidden></div><div class="jb-legenda" id="jb-legenda"></div><div class="jb-rute-atas" id="jb-rute-atas" hidden></div><div class="jb-tip" id="jb-tip" hidden></div></div>' +
       '<aside class="jb-panel" id="jb-panel" aria-live="polite"></aside></div></section>' +
       '<details class="jb-catatan"><summary>Dari mana datanya, dan apa batasannya</summary><div class="jb-catatan-isi">' +
       "<div><h3>Sumber</h3><ul><li><b>ZI</b>: LKE 6403 (kolom bukti dukung dan daftar berkas di folder tiap butir).</li><li><b>PEKPPP</b>: checklist instrumen dari BPS Provinsi (31 indikator beserta sub-bukti).</li><li><b>PPID</b>: kuesioner monev keterbukaan informasi beserta isian dan tautan Kukar.</li><li><b>SAKIP</b>: kriteria PermenPANRB 88/2021 dengan data dukung per kriteria dari pedoman evaluasi AKIP Kemendikbudristek (2022), ditambah isi folder pemantauan kinerja triwulanan Kukar.</li></ul></div>" +
@@ -142,6 +142,7 @@
       bukaDok(t.getAttribute("data-d"), true);
     };
     q1(".jb-tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) pilihView(b.getAttribute("data-jb-v"), true); };
+    q1("#jb-rute-atas").onclick = function (e) { if (e.target.closest("[data-rute-kembali]")) { S.sel = null; S.prev = null; paint(); panel(); } };
     q1(".jb-lt").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.lt = b.getAttribute("data-jb-lt"); S.sel = null; S.prev = null; pilihView("LINTAS", true); };
     each(qa(".jb-chip"), function (b) { b.onclick = function () { var k = b.getAttribute("data-jb-f"); S.filt[k] = !S.filt[k]; b.setAttribute("aria-pressed", S.filt[k]); paint(); }; });
     q1("#jb-q").oninput = function (e) { S.q = e.target.value.trim().toLowerCase(); S.sel = null; paint(); panel(); };
@@ -149,7 +150,11 @@
     q1("#jb-panel").onclick = function (e) {
       var t = e.target.closest("[data-d],[data-b],[data-kembali],[data-k],[data-g],[data-p],[data-kota]"); if (!t) return;
       if (t.hasAttribute("data-kembali")) { S.sel = S.prev || null; S.prev = null; paint(); panel(); return; }
-      if (t.getAttribute("data-b")) { bukaStasiun(t.getAttribute("data-b")); return; }
+      if (t.getAttribute("data-b")) {
+        var rid = ruteId(), bb = t.getAttribute("data-b");
+        if (rid && J[rid].stops.some(function (s) { return s.st === bb; })) { S.prev = { t: "l", id: rid }; S.sel = { t: "s", id: bb }; paint(); panel(); return; }
+        bukaStasiun(bb); return;
+      }
       if (t.getAttribute("data-kota")) { S.sel = null; S.prev = null; pilihView(t.getAttribute("data-kota"), true); return; }
       var baru = t.getAttribute("data-k") ? { t: "k", id: t.getAttribute("data-k") } : t.getAttribute("data-g") ? { t: "g", id: t.getAttribute("data-g") } :
         t.getAttribute("data-p") ? { t: "p", id: t.getAttribute("data-p") } : { t: "l", id: t.getAttribute("data-d") };
@@ -158,7 +163,7 @@
     };
     setupPan();
     if (ro) ro.disconnect();
-    if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (!root || !document.body.contains(root)) { ro.disconnect(); return; } if (S.mode !== "peta") return; if (S.view === "LINTAS" && S.lt !== "kota") drawStrip(); else fit(); }); ro.observe(q1(".jb-wadah")); }
+    if (window.ResizeObserver) { ro = new ResizeObserver(function () { if (!root || !document.body.contains(root)) { ro.disconnect(); return; } if (S.mode !== "peta") return; if (S.view === "LINTAS" && S.lt !== "kota") drawStrip(); else if (digambar.indexOf("rute:") === 0) { digambar = ""; paint(); } else fit(); }); ro.observe(q1(".jb-wadah")); }
   }
   function gantiMode(m, ubahHash) {
     S.mode = m;
@@ -332,6 +337,7 @@
     var net = v !== "LINTAS" || kota;
     q1("#jb-peta").hidden = !net; q1("#jb-strip").hidden = net; q1(".jb-zoom").style.visibility = net ? "visible" : "hidden";
     q1(".jb-lt").hidden = v !== "LINTAS";
+    q1("#jb-rute-atas").hidden = true; digambar = "";
     each(qa(".jb-lt button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-jb-lt") === S.lt ? "true" : "false"); });
     each(qa(".jb-chip"), function (b) { b.hidden = kota; });
     q1("#jb-q").placeholder = kota ? "Cari dokumen atau butir, mis. SKD atau 6.4.a" : "Cari di peta, mis. LAKIN atau 4.2.d";
@@ -363,15 +369,20 @@
   }
   function fit() {
     if (!D || !root || S.mode !== "peta" || (S.view === "LINTAS" && S.lt !== "kota")) return;
-    var b = D.peta[kunciPeta()].box, el = q1("#jb-peta"), cw = el.clientWidth || 800;
+    var b = kotaAktif() && digambar.indexOf("rute:") === 0 ? ruteBox : D.peta[kunciPeta()].box, el = q1("#jb-peta"), cw = el.clientWidth || 800;
     /* di layar sempit, tinggi peta antarkota mengikuti bentuk petanya (tidak menyisakan ruang kosong) */
-    var hk = kotaAktif() && sempit() ? Math.round(cw * (b[3] - b[1]) / (b[2] - b[0])) + 24 + "px" : "";
+    var hk = kotaAktif() && sempit() ? Math.round(cw * (b[3] - b[1]) / (b[2] - b[0])) + 24 + (digambar.indexOf("rute:") === 0 && q1("#jb-rute-atas") ? q1("#jb-rute-atas").offsetHeight + 18 : 0) + "px" : "";
     if (el.style.height !== hk) { el.style.height = hk; el.style.minHeight = hk ? "0" : ""; }
+    /* peta selebar layar di HP: geser vertikal tetap menggulir halaman */
+    var ta = hk ? "pan-y" : ""; if (el.style.touchAction !== ta) el.style.touchAction = ta;
     var ch = el.clientHeight || 600;
     /* peta antarkota: sisakan ruang untuk legenda di bawah agar tidak menutupi kota */
-    var lh = kotaAktif() ? (q1("#jb-legenda").offsetHeight || 0) + 14 : 0, ch2 = Math.max(ch - lh, ch * 0.6);
+    var rute = kotaAktif() && digambar.indexOf("rute:") === 0, ra = q1("#jb-rute-atas");
+    var th = rute && ra && !ra.hidden ? ra.offsetHeight + 18 : 0;
+    var lh = kotaAktif() && !rute ? (q1("#jb-legenda").hidden ? 0 : (q1("#jb-legenda").offsetHeight || 0) + 14) : 0, ch2 = Math.max(ch - lh - th, ch * 0.5);
     var bw = b[2] - b[0], bh = b[3] - b[1], k = Math.min(cw / bw, ch2 / bh);
-    vb.w = cw / k; vb.h = ch / k; vb.x = b[0] - (vb.w - bw) / 2; vb.y = b[1] - (ch2 / k - bh) / 2; setVB();
+    vb.w = cw / k; vb.h = ch / k; vb.x = b[0] - (vb.w - bw) / 2;
+    vb.y = rute ? b[1] - th / k : b[1] - (ch2 / k - bh) / 2; setVB();
   }
   function setVB() {
     var svg = q1("#jb-svg"); if (!svg) return;
@@ -428,6 +439,11 @@
   function hover(e) {
     var t = target(e); unhov();
     if (!t) { q1("#jb-tip").hidden = true; return; }
+    var rid = ruteId();
+    if (rid && t.t === "s") {
+      var st = J[rid].stops.filter(function (s) { return s.st === t.id; })[0], v = D.stasiun[t.id];
+      if (st) { letakTip(e, "<b>" + esc(v.ev + " · " + kodeTampil(t.id)) + "</b> · " + TN[st.tk] + "<br>" + (diminta(st) ? "Diminta: " + diminta(st) : esc(short(judulButir(t.id), 160))) + (st.alasan.length ? '<br><span class="jb-tip-lain">' + esc(short(st.alasan.join(" "), 180)) + "</span>" : "") + "<br><i>Klik untuk rincian butir</i>"); return; }
+    }
     if (t.t === "kota") { letakTip(e, "<b>Kota " + esc(t.id) + "</b> · " + esc(EVF[t.id]) + "<br>Klik untuk membuka peta detail kota ini"); return; }
     if (t.t === "g") { hovL = t.id; qa('#jb-svg .e[data-g="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var g = garisKota(t.id); letakTip(e, "<b>Jalur " + esc(g.nama) + "</b><br>" + g.dok.length + " dokumen · " + g.ev.join(", ")); return; }
     if (t.t === "k") { var k = D.peta.KOTA.stasiun[t.id]; letakTip(e, "<b>" + esc(k.ev + " · " + k.kode) + "</b> " + esc(k.nama) + "<br>" + k.dok.length + " dokumen di sini dipakai juga di kota lain"); return; }
@@ -437,6 +453,14 @@
   function pick(e) {
     var t = target(e);
     if (t && t.t === "kota") { S.sel = null; S.prev = null; q1("#jb-tip").hidden = true; pilihView(t.id, true); return; }
+    var rid = ruteId();
+    if (rid) {
+      /* di rute dokumen: klik halte = rincian butir; klik halte yang sama / latar = kembali ke dokumen */
+      q1("#jb-tip").hidden = true;
+      if (t && t.t === "s") { S.prev = { t: "l", id: rid }; S.sel = S.sel && S.sel.t === "s" && S.sel.id === t.id ? S.prev : t; if (S.sel === S.prev) S.prev = null; }
+      else if (S.sel && S.sel.t === "s") { S.sel = { t: "l", id: rid }; S.prev = null; }
+      paint(); panel(); return;
+    }
     S.prev = null;
     S.sel = t && !(S.sel && S.sel.t === t.t && S.sel.id === t.id) ? t : null;
     q1("#jb-tip").hidden = true; paint(); panel();
@@ -567,7 +591,89 @@
     });
     o.push("</g>");
     q1("#jb-svg").innerHTML = o.join("");
+    digambar = "kota"; q1("#jb-rute-atas").hidden = true;
     fit();
+  }
+  /* ---------- rute satu dokumen: sampai butir & nomor bukti ---------- */
+  var digambar = "", ruteBox = [0, 0, 100, 100];
+  function ruteId() { if (!kotaAktif() || !S.sel) return null; if (S.sel.t === "l" && J[S.sel.id]) return S.sel.id; if (S.sel.t === "s" && S.prev && S.prev.t === "l") return S.prev.id; return null; }
+  function bungkusTeks(t, n, maks) {
+    var kata = String(t || "").replace(/\s+/g, " ").trim().split(" "), out = [], cur = "";
+    kata.forEach(function (w) { if (cur && (cur + " " + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; });
+    if (cur) out.push(cur);
+    if (out.length > maks) { out = out.slice(0, maks); out[maks - 1] = short(out[maks - 1], n - 1).replace(/…?$/, "…"); }
+    return out;
+  }
+  function kodePendek(sid) {
+    var v = D.stasiun[sid];
+    if (v.ev === "SAKIP") return "Kriteria " + v.kode.replace(/^(\d)([abc])(.*)$/, "$1.$2.$3").replace("-", "–");
+    if (v.ev === "PEKPPP") return "Indikator " + v.kode;
+    return v.kode.replace("-", "–");
+  }
+  function teksMinta(s) {
+    var v = D.stasiun[s.st];
+    if (s.slot && s.slot.length) return v.bukti[s.slot[0] - 1] + (s.slot.length > 1 ? " (+" + (s.slot.length - 1) + " bukti lain)" : "");
+    if (v.ev === "ZI" && v.bukti && v.bukti.length) return v.bukti.map(function (b, i) { return "(" + ROM[i] + ") " + b; }).join(" ");
+    return judulButir(s.st);
+  }
+  function tagBukti(s) {
+    var v = D.stasiun[s.st], nb = nomorBukti(s);
+    if (nb) return nb;
+    if (v.ev === "ZI" && v.bukti && v.bukti.length > 1) return "semua bukti (i)–(" + ROM[v.bukti.length - 1] + ")";
+    if (v.ev === "PEKPPP" && v.bukti && v.bukti.length > 1) return "semua sub-bukti";
+    return "";
+  }
+  function drawRute(id) {
+    var j = J[id], g = garisKota(j.tema), ci = g ? g.i : 0, lebar = q1("#jb-peta").clientWidth || 900, PR = lebar < 520 ? 2 : lebar < 820 ? 4 : 6, DX = 168, X0 = 124, o = [], rows = [];
+    EVS.forEach(function (e) { var ss = j.stops.filter(function (s) { return D.stasiun[s.st].ev === e; }); for (var i = 0; i < ss.length; i += PR) rows.push({ ev: e, ss: ss.slice(i, i + PR), awal: i === 0 }); });
+    var y = 0, pos = [], zona = [], cur = null;
+    rows.forEach(function (r, ri) {
+      if (r.awal) { y += ri ? 100 : 72; cur = { ev: r.ev, y0: y - 72, n: 0 }; zona.push(cur); } else y += 164;
+      r.ss.forEach(function (s, i) { pos.push({ s: s, x: X0 + i * DX, y: y, row: ri, z: zona.length - 1 }); cur.n++; });
+      cur.y1 = y + 126; if (!rows[ri + 1] || rows[ri + 1].awal) y += 126;
+    });
+    var X1 = X0 + (PR - 1) * DX + 132;
+    zona.forEach(function (z) {
+      o.push('<rect class="kotak" style="--c:' + EVC[z.ev] + '" x="14" y="' + z.y0 + '" width="' + (X1 - 14) + '" height="' + (z.y1 - z.y0) + '" rx="16"/>');
+      o.push('<text class="g' + z.ev + '" x="48" y="' + (z.y0 + 24) + '" font-size="15" font-weight="700">Kota ' + z.ev + ' <tspan font-size="12.5" font-weight="500">· ' + esc(EVF[z.ev]) + " · " + z.n + " butir</tspan></text>");
+    });
+    /* garis: lurus dalam satu baris, "turun & kembali ke kiri" saat ganti baris */
+    var d = "M" + pos[0].x + " " + pos[0].y;
+    for (var i = 1; i < pos.length; i++) {
+      var p = pos[i - 1], q = pos[i];
+      if (q.row === p.row) d += "L" + q.x + " " + q.y;
+      else {
+        var yr = q.z !== p.z ? zona[q.z].y0 - 14 : q.y - 28, xb = p.x + Math.round(DX * 0.66);
+        d += "L" + xb + " " + p.y + "L" + xb + " " + yr + "L" + 32 + " " + yr + "L" + 32 + " " + q.y + "L" + q.x + " " + q.y;
+      }
+    }
+    o.push('<path class="e k' + ci + '" d="' + d + '" style="stroke-width:6px"/>');
+    pos.forEach(function (p, i) {
+      var s = p.s, v = D.stasiun[s.st], induk = s === j.stops[0], nb = tagBukti(s);
+      o.push('<circle class="st rt' + s.tk + '" cx="' + p.x + '" cy="' + p.y + '" r="' + (induk ? 13 : 10) + '" data-s="' + esc(s.st) + '"/>');
+      if (induk) o.push('<text class="rt-induk" x="' + p.x + '" y="' + (p.y - 21) + '" text-anchor="middle">rujukan</text>');
+      var t = '<text class="klbl rtl" x="' + p.x + '" y="' + (p.y + 31) + '" text-anchor="middle" data-s="' + esc(s.st) + '"><tspan class="g' + v.ev + '" font-weight="700" font-size="12.5">' + esc(kodePendek(s.st)) + "</tspan>" + (nb ? '<tspan class="kjml" x="' + p.x + '" dy="14" font-size="11">' + esc(nb) + "</tspan>" : "");
+      bungkusTeks(teksMinta(s), 27, 2).forEach(function (b) { t += '<tspan x="' + p.x + '" dy="15" font-size="11.5">' + esc(b) + "</tspan>"; });
+      if (s.folder || s.linkSama) t += '<tspan class="rt-ada" x="' + p.x + '" dy="15" font-size="11">' + (s.folder ? "✓ " + esc(short(s.folder[0], 30)) : "✓ tautan sama di isian") + "</tspan>";
+      o.push(t + "</text>");
+    });
+    q1("#jb-svg").innerHTML = o.join("");
+    ruteBox = [0, -6, X1 + 14, (zona.length ? zona[zona.length - 1].y1 : 200) + 10];
+    digambar = "rute:" + id;
+    var ra = q1("#jb-rute-atas");
+    ra.innerHTML = '<button type="button" class="jb-tbl" data-rute-kembali>← Peta antarkota</button><span class="jb-rute-nama">' + sw(ci) + "Rute dokumen: <b>" + esc(j.nama) + "</b></span>" +
+      '<span class="jb-rute-arti">' + ["Y", "C", "M"].map(function (k) { return '<span><i style="border-color:' + TC[k] + '"></i>' + TN[k] + "</span>"; }).join("") + "</span>";
+    ra.hidden = false;
+    fit();
+  }
+  function paintRute() {
+    var svg = q1("#jb-svg"); if (!svg) return;
+    qa("#jb-svg .on, #jb-svg .hl").forEach(function (x) { x.classList.remove("on", "hl"); });
+    var pilih = S.sel && S.sel.t === "s" ? S.sel.id : null;
+    svg.classList.toggle("dim", !!pilih);
+    qa("#jb-svg [data-s]").forEach(function (x) { if (x.getAttribute("data-s") === pilih) x.classList.add("on"); });
+    qa("#jb-svg .e").forEach(function (x) { x.classList.add("on"); });
+    if (pilih) qa('#jb-svg circle[data-s="' + pilih + '"]').forEach(function (c) { c.classList.add("hl"); });
   }
   function cocokKota() {
     /* hasil cari: dokumen lintas yang cocok + distrik dari butir yang cocok */
@@ -582,6 +688,9 @@
     return { dok: dok, st: st };
   }
   function paintKota() {
+    var rid = ruteId();
+    if (rid) { if (digambar !== "rute:" + rid) drawRute(rid); paintRute(); return; }
+    if (digambar !== "kota") drawKota();
     var svg = q1("#jb-svg"), K = D.peta.KOTA; if (!svg) return;
     qa("#jb-svg .on, #jb-svg .on2, #jb-svg .hl").forEach(function (x) { x.classList.remove("on", "on2", "hl"); });
     var onG = {}, onK = {}, onK2 = {}, sel = S.sel;
@@ -648,7 +757,7 @@
   }
   function panel() {
     var P = q1("#jb-panel"), h = "";
-    if (kotaAktif() && !(S.sel && S.sel.t === "l")) { P.innerHTML = panelKota(); P.scrollTop = 0; return; }
+    if (kotaAktif() && !(S.sel && (S.sel.t === "l" || S.sel.t === "s"))) { P.innerHTML = panelKota(); P.scrollTop = 0; return; }
     if (S.sel && S.sel.t === "l") h = '<button type="button" class="jb-kembali" data-kembali>← ' + (S.prev ? "Kembali" : "Daftar jalur") + "</button>" + halamanDok(J[S.sel.id], false);
     else if (S.sel && S.sel.t === "s") h = halamanButir(S.sel.id, false);
     else {
