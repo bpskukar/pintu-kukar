@@ -76,7 +76,8 @@
     dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
     table: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
-    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    box: '<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.3 9 5.1"/>'
   };
   function ic(nama) {
     return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[nama] || ICONS.file) + "</svg>";
@@ -505,7 +506,7 @@
   /* =================================================================
      RUTE
      ================================================================= */
-  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "panduan"];
+  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan"];
   var rute = { nama: "beranda", arg: "" };
   function tampilkan(nama) {
     var wadah = nama === "monev-dasbor" ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama;
@@ -523,9 +524,12 @@
     if ((m = h.match(/^#\/monev\/tim\/([\w-]+)/))) return { nama: "monev-tim", arg: m[1] };
     if (/^#\/monev\/tim/.test(h)) return { nama: "monev-dasbor" };
     if (/^#\/monev/.test(h)) return { nama: "monev" };
-    if ((m = h.match(/^#\/evaluasi\/jalur(?:\/(\w+))?/))) return { nama: "evaluasi", arg: "jalur", sub: m[1] || "" };
+    if ((m = h.match(/^#\/evaluasi\/jalur(?:\/([\w\/.-]+))?/))) return { nama: "evaluasi", arg: "jalur", sub: m[1] || "" };
     if ((m = h.match(/^#\/evaluasi\/([\w-]+)/))) return { nama: "evaluasi-isi", arg: m[1] };
     if (/^#\/evaluasi/.test(h)) return { nama: "evaluasi" };
+    if (/^#\/persediaan\/cek/.test(h)) return { nama: "persediaan", arg: "cek" };
+    if (/^#\/persediaan\/riwayat/.test(h)) return { nama: "persediaan", arg: "riwayat" };
+    if (/^#\/persediaan/.test(h)) return { nama: "persediaan", arg: "" };
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
     if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
@@ -556,6 +560,7 @@
     else if (rute.nama === "monev") renderMonev();
     else if (rute.nama === "monev-dasbor") renderMonev();
     else if (rute.nama === "monev-tim") renderMonevTim(rute.arg);
+    else if (rute.nama === "persediaan") renderPersediaan();
   }
   function renderSemua() { renderStatus(); isiPilihanKategori(); renderRute(); }
 
@@ -1911,6 +1916,478 @@
       '<span class="pk-panah">' + ic("arrowR") + "</span></a>";
   }
   /* =================================================================
+     PERSEDIAAN — stok barang & pengambilan ATK
+     Sumbernya spreadsheet Form Permintaan milik petugas gudang: tab STOK
+     BARANG dan satu tab form per tim (blok per bulan). Mengambil barang
+     lewat PINTU menulis baris di form tim bulan berjalan, sehingga kolom
+     Keluar dan Stok di spreadsheet ikut berubah.
+     ================================================================= */
+  var PS = { data: null, muat: false, galat: "", q: "", kat: "", status: "semua", tampil: 80, cek: null, riwTim: "", riwBulan: 0 };
+  var K_PS_TIM = "pintu-ps-tim", K_PS_CEK = "pintu-ps-cek";
+  var PS_SATUAN = /^(buah|bh|pcs|pc|unit|rim|pak|pack|box|kotak|dus|botol|lusin|lembar|lbr|set|eksemplar|eks|roll|rol|gulung|tube|kaleng|biji)$/i;
+  var PS_SINONIM = {
+    pulpen: ["pen", "pulpen", "ballpoint", "balpoint", "bolpoin", "balliner"], pena: ["pen", "pulpen", "ballpoint"], bolpoin: ["pen", "ballpoint", "balpoint", "pulpen"],
+    ballpoint: ["pen", "ballpoint", "balpoint", "pulpen"], kertas: ["kertas", "paper", "hvs"], hvs: ["hvs", "paper", "kertas"], spidol: ["spidol", "marker"],
+    marker: ["spidol", "marker"], lem: ["lem", "glue", "uhu"], stapler: ["stapler", "staples", "hekter"], staples: ["staples", "stapler"], penghapus: ["penghapus", "eraser", "hapus"],
+    tipex: ["tip", "tipe", "correction", "korektor"], isolasi: ["isolasi", "lakban", "selotip", "tape"], lakban: ["lakban", "isolasi", "tape"], selotip: ["selotip", "isolasi", "tape"],
+    headset: ["headset", "headphone", "earphone"], headphone: ["headset", "headphone"], amplop: ["amplop", "envelope"], baterai: ["baterai", "battery", "batre"],
+    hitam: ["black", "hitam"], biru: ["blue", "biru"], merah: ["red", "merah"], hijau: ["green", "hijau"], kuning: ["yellow", "kuning"], putih: ["white", "putih"], ungu: ["violet", "purple", "ungu"],
+    tinta: ["tinta", "ink"], flashdisk: ["fd", "flashdisk", "flash"], fd: ["fd", "flashdisk"]
+  };
+
+  function psMuat(lanjut, segar) {
+    if (PS.muat) return;
+    PS.muat = true; PS.galat = "";
+    panggil("persediaan", segar ? { segar: true } : {}).then(function (res) { PS.muat = false; PS.data = res; lanjut(); },
+      function (err) {
+        PS.muat = false;
+        PS.galat = (err && err.message) || "Gagal memuat persediaan.";
+        if (/Aksi tidak dikenal|tidak dikenali|Persediaan\.gs/i.test(PS.galat)) PS.galat = "Apps Script masih versi lama. Admin perlu menempel Persediaan.gs dan Kode.gs terbaru, lalu Terapkan → Kelola deployment → Versi baru.";
+        lanjut();
+      });
+  }
+  function psNorm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function psToken(s) { return psNorm(s).split(" ").filter(Boolean); }
+  function psCari(nama) {
+    var k = psNorm(nama), hasil = null;
+    ((PS.data && PS.data.barang) || []).forEach(function (x) { if (!hasil && psNorm(x.nama) === k) hasil = x; });
+    return hasil;
+  }
+  function psStatus(x) {
+    if (x.stok <= 0) return { k: "habis", t: "Habis", c: "kurang" };
+    var acuan = Math.max(x.awal + x.masuk, x.stok);
+    if (x.stok <= Math.max(2, Math.ceil(acuan * 0.1))) return { k: "menipis", t: "Menipis", c: "sedang" };
+    return { k: "ada", t: "Tersedia", c: "baik" };
+  }
+  function psDiam(x) { return x.stok > 0 && x.keluar <= 0; }
+  function psBulanNama(bl) { return BULAN_P[(+bl || 1) - 1]; }
+  function psTim(tab) { var h = null; ((PS.data && PS.data.tim) || []).forEach(function (t) { if (t.tab === tab) h = t; }); return h; }
+  /* sumber berupa file Excel (.xlsx) di Drive: hanya bisa dibaca */
+  function psExcel() { return !!(PS.data && PS.data.sumber && PS.data.sumber.excel); }
+  function psUrlSheet(gid, baris) {
+    var u = "https://docs.google.com/spreadsheets/d/" + PS.data.sumber.id + "/edit";
+    return gid == null || gid === "" ? u : u + "#gid=" + gid + (baris ? "&range=B" + baris : "");
+  }
+  function psUrlPdf(t, bl) {
+    var b = t.bulan[bl];
+    return "https://docs.google.com/spreadsheets/d/" + PS.data.sumber.id + "/export?format=pdf&gid=" + t.gid + "&range=A" + b.mulai + ":J" + b.akhir +
+      "&size=A4&portrait=true&fitw=true&gridlines=false&printtitle=false&sheetnames=false&pagenum=UNDEFINED&horizontal_alignment=CENTER&top_margin=0.4&bottom_margin=0.4&left_margin=0.4&right_margin=0.4";
+  }
+
+  /* ---- kepala & kerangka halaman ---- */
+  function psKepala(tab) {
+    function a(href, kunci, ikon, label) { return '<a href="' + href + '"' + (tab === kunci ? ' class="aktif" aria-current="page"' : "") + ">" + ic(ikon) + label + "</a>"; }
+    return '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Persediaan</p>' +
+      "<h1>Persediaan</h1><p class=\"kepala-sub\">Stok ATK dan barang persediaan di gudang, dibaca langsung dari spreadsheet Form Permintaan. " +
+      "Cek di sini dulu sebelum mengusulkan pengadaan, dan catat pengambilan supaya stok langsung berkurang.</p>" +
+      '<nav class="st-tab" aria-label="Bagian persediaan">' + a("#/persediaan", "stok", "box", "Stok barang") + a("#/persediaan/cek", "cek", "clipboard", "Cek sebelum belanja") +
+      a("#/persediaan/riwayat", "riwayat", "history", "Riwayat &amp; form") + "</nav></div></section>";
+  }
+  function renderPersediaan() {
+    var v = $("#v-persediaan"), tab = rute.arg || "stok";
+    if (!PS.data) {
+      v.innerHTML = psKepala(tab) + '<div class="bungkus isi-halaman">' + (PS.galat
+        ? '<div class="kosong"><p>' + esc(PS.galat) + '</p><p class="kosong-aksi"><button class="tombol" type="button" data-aksi="ps-ulang">Coba lagi</button></p></div>'
+        : '<p class="gerbang-muat"><span class="putar" aria-hidden="true"></span>Memuat stok barang…</p>') + "</div>";
+      if (!PS.galat) psMuat(function () { if (rute.nama === "persediaan") renderPersediaan(); });
+      return;
+    }
+    var d = PS.data;
+    if (!d.sumber) {
+      v.innerHTML = psKepala(tab) + '<div class="bungkus isi-halaman"><section class="kosong"><p><b>Sumber data persediaan belum diatur.</b></p>' +
+        "<p>" + (peranMin("pengelola")
+          ? "Tempel link spreadsheet Form Permintaan (yang berisi tab STOK BARANG). Spreadsheet itu harus dibagikan ke akun Google kantor: Editor supaya pegawai bisa mencatat pengambilan, atau Pelihat bila hanya untuk melihat stok."
+          : "Hubungi pengelola PINTU untuk menyambungkan spreadsheet Form Permintaan.") + "</p>" +
+        (peranMin("pengelola") ? '<p class="kosong-aksi"><button class="tombol" type="button" data-aksi="ps-sumber">Atur sumber data</button></p>' : "") + "</section></div>";
+      return;
+    }
+    var isi = tab === "cek" ? psHtmlCek() : tab === "riwayat" ? psHtmlRiwayat() : psHtmlStok();
+    v.innerHTML = psKepala(tab) + '<div class="bungkus isi-halaman">' +
+      (d.galat ? '<p class="st-catatan">' + ic("alert") + "<span>" + esc(d.galat) + "</span></p>" : "") +
+      (psExcel() && !d.galat ? psCatatanExcel() : "") + isi + "</div>";
+    if (tab === "cek") psPasangCek();
+    else if (tab === "riwayat") psPasangRiwayat();
+    else psPasangStok();
+  }
+  function psAlatUmum() {
+    var d = PS.data;
+    return '<a class="tombol hantu kecil" href="' + esc(psUrlSheet(d.sumber.gidStok)) + '" target="_blank" rel="noopener">' + ic("sheet") + "Buka spreadsheet</a>" +
+      '<button class="tombol hantu kecil" type="button" data-aksi="ps-segar">' + ic("cycle") + "Muat ulang</button>" +
+      (peranMin("pengelola") ? '<button class="tombol hantu kecil" type="button" data-aksi="ps-sumber">' + ic("gear") + "Sumber data</button>" : "");
+  }
+  function psCatatanSumber() {
+    var d = PS.data;
+    return '<p class="st-catatan">' + ic("info") + "<span>Sumber: <b>" + esc(d.sumber.nama || "Form Permintaan") + "</b>" +
+      (d.diperiksa ? ", dibaca " + esc(tglRingkas(d.diperiksa)) + " pukul " + esc(String(d.diperiksa).slice(11, 16)) : "") +
+      ". Ubah data barang tetap di spreadsheet; tampilan di sini menyusul paling lambat dua menit." +
+      (d.sumber.excel ? " File Excel hanya dibaca." : d.sumber.bisaTulis ? "" : " Akun kantor belum terbaca sebagai Editor spreadsheet, jadi pencatatan pengambilan bisa ditolak.") + "</span></p>";
+  }
+  function psCatatanExcel() {
+    return '<p class="st-catatan ps-excel">' + ic("alert") + "<span><b>Sumbernya file Excel (.xlsx).</b> Stok dan riwayat tetap tampil, tetapi pengambilan barang belum bisa dicatat dari PINTU. " +
+      '<button class="ps-tautan" type="button" data-aksi="ps-excel-info">' + (peranMin("pengelola") ? "Cara mengaktifkan" : "Kenapa?") + "</button></span></p>";
+  }
+
+  /* ---- tab 1: stok barang ---- */
+  function psHtmlStok() {
+    var b = PS.data.barang, n = { ada: 0, menipis: 0, habis: 0, diam: 0 }, kat = [];
+    b.forEach(function (x) { n[psStatus(x).k]++; if (psDiam(x)) n.diam++; if (x.kategori && kat.indexOf(x.kategori) < 0) kat.push(x.kategori); });
+    var chip = [["semua", "Semua"], ["ada", "Tersedia"], ["menipis", "Menipis"], ["habis", "Habis"], ["diam", "Belum terpakai tahun ini"]];
+    return '<section class="monev-kpi">' +
+      '<div class="kpi"><span class="kpi-angka">' + angka(b.length) + '</span><span class="kpi-label">jenis barang</span></div>' +
+      '<div class="kpi baik"><span class="kpi-angka">' + angka(n.ada) + '</span><span class="kpi-label">tersedia</span></div>' +
+      '<div class="kpi sedang"><span class="kpi-angka">' + angka(n.menipis) + '</span><span class="kpi-label">menipis</span></div>' +
+      '<div class="kpi kurang"><span class="kpi-angka">' + angka(n.habis) + '</span><span class="kpi-label">habis</span></div>' +
+      '<div class="kpi"><span class="kpi-angka">' + angka(n.diam) + '</span><span class="kpi-label">belum terpakai tahun ini</span></div></section>' +
+      '<div class="ps-alat"><label class="kotak-saring" for="ps-q">' + ic("search") + '<span class="sr">Cari barang</span><input id="ps-q" type="search" placeholder="Cari barang: toner, map arsip, kertas A4…" value="' + esc(PS.q) + '" autocomplete="off"></label>' +
+      '<label class="sr" for="ps-kat">Kategori</label><select class="pilih" id="ps-kat"><option value="">Semua kategori</option>' +
+      kat.map(function (k) { return '<option value="' + esc(k) + '"' + (PS.kat === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select>" +
+      '<button class="tombol" type="button" data-aksi="ps-ambil">' + ic("box") + "Ambil barang</button></div>" +
+      '<div class="ps-alat-2"><div class="chips terang" role="group" aria-label="Status stok">' +
+      chip.map(function (c) { return '<button class="chip" type="button" data-aksi="ps-status" data-nilai="' + c[0] + '" aria-pressed="' + (PS.status === c[0]) + '">' + c[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="monev-alat">' + psAlatUmum() + "</div></div>" +
+      '<div id="ps-tabel"></div>' + psCatatanSumber();
+  }
+  function psSaring() {
+    var tok = psToken(PS.q);
+    return PS.data.barang.filter(function (x) {
+      if (PS.kat && x.kategori !== PS.kat) return false;
+      if (PS.status === "diam") { if (!psDiam(x)) return false; }
+      else if (PS.status !== "semua" && psStatus(x).k !== PS.status) return false;
+      if (!tok.length) return true;
+      var t = x._tok || (x._tok = psToken(x.nama + " " + x.kategori + " " + x.kode));
+      return tok.every(function (q) { return t.some(function (w) { return w.indexOf(q) === 0; }); });
+    });
+  }
+  function psIsiTabel() {
+    var el = $("#ps-tabel");
+    if (!el) return;
+    var semua = psSaring(), tampil = semua.slice(0, PS.tampil);
+    if (!semua.length) { el.innerHTML = '<div class="kosong"><p>Tidak ada barang yang cocok.</p><p>Belum ada di gudang? Usulkan lewat form permintaan pengadaan.</p></div>'; return; }
+    el.innerHTML = '<p class="ps-jumlah">' + angka(semua.length) + " barang" + (semua.length > tampil.length ? ", tampil " + angka(tampil.length) : "") + "</p>" +
+      '<div class="tabel-gulir"><table class="tabel ps-tabel"><thead><tr><th>Nama barang</th><th class="hp-sembunyi">Kategori</th>' +
+      '<th class="ka hp-sembunyi">Saldo awal</th><th class="ka hp-sembunyi">Masuk</th><th class="ka hp-sembunyi">Keluar</th><th class="ka">Stok</th><th>Satuan</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>' +
+      tampil.map(function (x) {
+        var st = psStatus(x);
+        return '<tr class="ps-' + st.k + '"><td><b>' + esc(x.nama) + '</b><small class="ps-sub">' + esc(x.kode || "") + '<span class="hp-saja">' + (x.kode && x.kategori ? " · " : "") + esc(x.kategori) + "</span></small></td>" +
+          '<td class="hp-sembunyi">' + esc(x.kategori || "—") + '</td><td class="ka hp-sembunyi">' + nomorRapi(x.awal) + '</td><td class="ka hp-sembunyi">' + nomorRapi(x.masuk) +
+          '</td><td class="ka hp-sembunyi">' + nomorRapi(x.keluar) + '</td><td class="ka"><span class="pil ' + st.c + '" title="' + st.t + (psDiam(x) ? ", belum keluar tahun ini" : "") + '">' + nomorRapi(x.stok) + "</span></td>" +
+          "<td>" + esc(x.satuan || "—") + "</td><td>" + (x.stok <= 0 ? '<span class="muted">habis</span>' : psExcel() ? "" : '<button class="tombol hantu kecil" type="button" data-aksi="ps-ambil" data-nama="' + esc(x.nama) + '">Ambil</button>') + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      (semua.length > tampil.length ? '<div class="daftar-lagi"><button class="tombol hantu" type="button" data-aksi="ps-lagi">Tampilkan lagi</button></div>' : "");
+  }
+  function psPasangStok() {
+    var q = $("#ps-q"), k = $("#ps-kat"), tunda;
+    if (q) q.addEventListener("input", function () { clearTimeout(tunda); tunda = setTimeout(function () { PS.q = q.value; PS.tampil = 80; psIsiTabel(); }, 120); });
+    if (k) k.addEventListener("change", function () { PS.kat = k.value; PS.tampil = 80; psIsiTabel(); });
+    psIsiTabel();
+  }
+
+  /* ---- tab 2: cek sebelum belanja ---- */
+  function psHtmlCek() {
+    var teks = simpanLokal(K_PS_CEK) || "";
+    return '<section class="ps-kartu"><h2>Cek daftar usulan ke stok gudang</h2>' +
+      "<p>Untuk ketua tim sebelum mengajukan pengadaan, dan untuk PBJ saat memeriksa usulan. Tulis satu barang per baris; jumlah ditulis setelah tanda <b>=</b>. " +
+      "Barang yang masih ada di gudang cukup diambil, tidak perlu dibeli lagi.</p>" +
+      '<div class="isian"><label for="ps-cek-teks" class="sr">Daftar usulan barang</label><textarea id="ps-cek-teks" rows="7" spellcheck="false" placeholder="Kertas HVS A4 = 5&#10;Toner = 2&#10;Headset = 1&#10;Map arsip = 100">' + esc(teks) + "</textarea></div>" +
+      '<div class="monev-alat"><button class="tombol" type="button" data-aksi="ps-cek">' + ic("search") + "Cek stok</button>" +
+      '<button class="tombol hantu kecil" type="button" data-aksi="ps-cek-hapus">Kosongkan</button></div></section>' +
+      '<div id="ps-cek-hasil"></div>';
+  }
+  function psUraiBaris(baris) {
+    var s = String(baris).replace(/^[\s\-•*·\d]+[.)]\s+/, "").trim();   /* buang penomoran "1. " / "- " */
+    if (!s) return null;
+    var m;
+    if ((m = /^(.*?)\s*[=:]\s*(\d+)\s*([a-z]*)\s*$/i.exec(s))) return { nama: m[1].trim(), jumlah: +m[2] };
+    if ((m = /^(.*\S)\s+[x×]\s*(\d+)\s*([a-z]*)$/i.exec(s))) return { nama: m[1].trim(), jumlah: +m[2] };
+    if ((m = /^(.*\S)\s+(\d+)\s+([a-z]+)$/i.exec(s)) && PS_SATUAN.test(m[3])) return { nama: m[1].trim(), jumlah: +m[2] };
+    if ((m = /^(\d+)\s+([a-z]+)\s+(.+)$/i.exec(s)) && PS_SATUAN.test(m[2])) return { nama: m[3].trim(), jumlah: +m[1] };
+    if ((m = /^(.*\S)\s+\(?(\d+)\)?$/.exec(s))) return { nama: m[1].trim(), jumlah: +m[2], ragu: s };   /* "Toner 2" — bisa juga "Binder Clip 200" */
+    return { nama: s, jumlah: null };
+  }
+  /* 1 = kata sama / awalan kata, 0,9 = sinonim (pulpen → pen, hitam → black). Angka harus sama persis. */
+  function psSkorKata(q, tok) {
+    var angkaSaja = /^\d+$/.test(q), terbaik = 0, alt = PS_SINONIM[q] || [];
+    tok.forEach(function (w) {
+      if (angkaSaja ? w === q : (w.indexOf(q) === 0 || (q.length >= 4 && w.length >= 4 && q.indexOf(w) === 0))) terbaik = 1;
+      else if (terbaik < 0.9 && !angkaSaja && alt.some(function (a) { return w === a || w.indexOf(a) === 0; })) terbaik = 0.9;
+    });
+    return terbaik;
+  }
+  /* Skor nama (dipakai untuk memutuskan) dan skor nama+kategori (hanya untuk saran "mirip"). */
+  function psSkor(qTok, x) {
+    var tn = x._tokNama || (x._tokNama = psToken(x.nama)), tk = x._tokKat || (x._tokKat = psToken(x.kategori));
+    if (!qTok.length) return { n: 0, s: 0 };
+    var sn = 0, ss = 0, kata = 0;
+    qTok.forEach(function (q) {
+      var a = psSkorKata(q, tn);
+      sn += a; ss += Math.max(a, psSkorKata(q, tk) * 0.8);
+      if (a && !/^\d+$/.test(q)) kata++;
+    });
+    return { n: kata ? sn / qTok.length : 0, s: ss / qTok.length };
+  }
+  function psCocokkan(nama) {
+    var qTok = psToken(nama), daftar = [];
+    PS.data.barang.forEach(function (x) { var k = psSkor(qTok, x); if (k.s >= 0.34) daftar.push({ x: x, n: k.n, s: k.s }); });
+    daftar.sort(function (a, b) { return (b.n - a.n) || (b.s - a.s) || ((b.x.stok > 0) - (a.x.stok > 0)) || (a.x.nama.length - b.x.nama.length); });
+    return daftar;
+  }
+  /* Di antara barang yang sama cocoknya, pilih yang stoknya cukup, lalu yang masih ada stok. */
+  function psPilihCalon(calon, jml) {
+    if (!calon.length || calon[0].n < 0.6) return null;
+    var dekat = calon.filter(function (c) { return c.n >= calon[0].n - 0.1; });
+    return (dekat.filter(function (c) { return c.x.stok >= jml; })[0] || dekat.filter(function (c) { return c.x.stok > 0; })[0] || dekat[0]).x;
+  }
+  function psCekJalankan() {
+    var ta = $("#ps-cek-teks");
+    if (!ta) return;
+    simpanLokal(K_PS_CEK, ta.value);
+    var hasil = [];
+    ta.value.split(/\n+/).forEach(function (baris) {
+      var u = psUraiBaris(baris);
+      if (!u) return;
+      var calon = psCocokkan(u.nama);
+      if (u.ragu) {                                     /* angka di ujung: nama barang atau jumlah? pilih yang lebih cocok */
+        var utuh = psCocokkan(u.ragu);
+        if (utuh.length && utuh[0].n === 1 && psToken(utuh[0].x.nama).indexOf(String(u.jumlah)) > -1) { u = { nama: u.ragu, jumlah: null }; calon = utuh; }
+      }
+      var jml = u.jumlah || 1, pas = psPilihCalon(calon, jml);
+      var mirip = calon.filter(function (c) { return c.x !== pas; }).slice(0, 2).map(function (c) { return c.x; });
+      var r = { minta: u.nama, jumlah: u.jumlah, barang: pas, mirip: mirip };
+      if (!pas) { r.k = "kurang"; r.t = "Tidak ada di gudang: ajukan pengadaan"; r.beli = jml; r.ambil = 0; }
+      else if (pas.stok >= jml) { r.k = "baik"; r.t = "Ambil dari gudang"; r.ambil = jml; r.beli = 0; }
+      else if (pas.stok > 0) { r.k = "sedang"; r.ambil = pas.stok; r.beli = jml - pas.stok; r.t = "Ambil " + nomorRapi(pas.stok) + ", ajukan " + nomorRapi(r.beli); }
+      else { r.k = "kurang"; r.t = "Stok habis: ajukan pengadaan"; r.ambil = 0; r.beli = jml; }
+      hasil.push(r);
+    });
+    PS.cek = hasil;
+    psIsiCek();
+  }
+  function psIsiCek() {
+    var el = $("#ps-cek-hasil");
+    if (!el) return;
+    var h = PS.cek;
+    if (!h) { el.innerHTML = ""; return; }
+    if (!h.length) { el.innerHTML = '<div class="kosong"><p>Tulis dulu daftar barangnya, satu per baris.</p></div>'; return; }
+    var ambil = h.filter(function (r) { return r.ambil > 0; }).length, beli = h.filter(function (r) { return r.beli > 0; }).length;
+    el.innerHTML = '<section class="monev-kpi"><div class="kpi"><span class="kpi-angka">' + h.length + '</span><span class="kpi-label">barang diusulkan</span></div>' +
+      '<div class="kpi baik"><span class="kpi-angka">' + ambil + '</span><span class="kpi-label">bisa diambil dari gudang</span></div>' +
+      '<div class="kpi kurang"><span class="kpi-angka">' + beli + '</span><span class="kpi-label">perlu pengadaan</span></div></section>' +
+      '<div class="tabel-gulir"><table class="tabel"><thead><tr><th>Usulan</th><th class="ka">Jumlah</th><th>Barang di gudang</th><th class="ka">Stok</th><th>Keputusan</th></tr></thead><tbody>' +
+      h.map(function (r) {
+        var x = r.barang;
+        return "<tr><td>" + esc(r.minta) + '</td><td class="ka">' + (r.jumlah ? nomorRapi(r.jumlah) : '<span class="muted">—</span>') + "</td><td>" +
+          (x ? "<b>" + esc(x.nama) + "</b>" + (x.kategori ? '<small class="ps-sub">' + esc(x.kategori) + "</small>" : "") : '<span class="muted">tidak ditemukan</span>') +
+          (r.mirip.length ? '<small class="ps-sub">' + (x ? "atau: " : "mirip: ") + r.mirip.map(function (m) { return esc(m.nama) + " (" + nomorRapi(m.stok) + ")"; }).join(", ") + "</small>" : "") +
+          '</td><td class="ka">' + (x ? nomorRapi(x.stok) + " " + esc(x.satuan || "") : "—") + '</td><td><span class="pil ' + r.k + '">' + esc(r.t) + "</span></td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<div class="monev-alat"><button class="tombol hantu kecil" type="button" data-aksi="ps-cek-salin">' + ic("copy") + "Salin hasil untuk PBJ</button>" +
+      (ambil && !psExcel() ? '<button class="tombol kecil" type="button" data-aksi="ps-cek-ambil">' + ic("box") + "Ambil yang tersedia</button>" : "") + "</div>" +
+      '<p class="st-catatan">' + ic("info") + "<span>Pencocokan memakai nama barang di tab STOK BARANG. Kalau barang yang dimaksud tertulis dengan nama lain, cek tab Stok barang sebelum memutuskan membeli.</span></p>";
+  }
+  function psCekTeks() {
+    var h = PS.cek || [], d = new Date();
+    var penuh = h.filter(function (r) { return r.ambil > 0 && !r.beli; }), sebagian = h.filter(function (r) { return r.ambil > 0 && r.beli > 0; }), beli = h.filter(function (r) { return !r.ambil; });
+    function sat(r) { return r.barang && r.barang.satuan ? " " + r.barang.satuan : ""; }
+    var t = "Cek stok persediaan (PINTU, " + d.getDate() + " " + BULAN_P[d.getMonth()] + " " + d.getFullYear() + ")\n";
+    if (penuh.length) t += "\nCukup diambil dari gudang:\n" + penuh.map(function (r) { return "- " + r.barang.nama + ": " + nomorRapi(r.ambil) + sat(r) + " (stok " + nomorRapi(r.barang.stok) + ")"; }).join("\n") + "\n";
+    if (sebagian.length) t += "\nSebagian dari gudang, sisanya diajukan:\n" + sebagian.map(function (r) { return "- " + r.barang.nama + ": minta " + nomorRapi(r.jumlah) + ", ambil " + nomorRapi(r.ambil) + ", ajukan " + nomorRapi(r.beli) + sat(r); }).join("\n") + "\n";
+    if (beli.length) t += "\nPerlu pengadaan:\n" + beli.map(function (r) { return "- " + r.minta + ": " + nomorRapi(r.beli) + (r.barang ? sat(r) + " (" + r.barang.nama + " stok habis)" : " (tidak ada di gudang)"); }).join("\n") + "\n";
+    return t.trim();
+  }
+  function psPasangCek() {
+    var ta = $("#ps-cek-teks"), tunda;
+    if (ta) ta.addEventListener("input", function () { clearTimeout(tunda); tunda = setTimeout(function () { simpanLokal(K_PS_CEK, ta.value); }, 400); });
+    psIsiCek();
+  }
+
+  /* ---- tab 3: riwayat & form per tim ---- */
+  function psHtmlRiwayat() {
+    var d = PS.data;
+    if (!d.tim.length) return '<div class="kosong"><p>Tab form permintaan tim tidak ditemukan di spreadsheet sumber.</p></div>';
+    if (!PS.riwTim || !psTim(PS.riwTim)) PS.riwTim = (psTim(simpanLokal(K_PS_TIM) || "") || d.tim[0]).tab;
+    if (!PS.riwBulan) PS.riwBulan = d.bulanKini;
+    var t = psTim(PS.riwTim), blAda = Object.keys(t.bulan).map(Number).sort(function (a, b) { return a - b; });
+    if (blAda.indexOf(PS.riwBulan) < 0) PS.riwBulan = blAda.indexOf(d.bulanKini) > -1 ? d.bulanKini : blAda[blAda.length - 1];
+    var blok = t.bulan[PS.riwBulan];
+    var rekap = d.tim.map(function (x) { var b = x.bulan[PS.riwBulan]; return { t: x, n: b ? b.baris.length : 0 }; });
+    return '<div class="ps-alat"><label class="sr" for="ps-riw-tim">Tim kerja</label><select class="pilih" id="ps-riw-tim">' +
+      d.tim.map(function (x) { return '<option value="' + esc(x.tab) + '"' + (x.tab === PS.riwTim ? " selected" : "") + ">" + esc(x.nama) + "</option>"; }).join("") + "</select>" +
+      '<label class="sr" for="ps-riw-bulan">Bulan</label><select class="pilih" id="ps-riw-bulan">' +
+      blAda.map(function (b) { return '<option value="' + b + '"' + (b === PS.riwBulan ? " selected" : "") + ">" + psBulanNama(b) + " " + d.tahun + "</option>"; }).join("") + "</select>" +
+      (blok ? (t.gid != null && !psExcel() ? '<a class="tombol kecil" href="' + esc(psUrlPdf(t, PS.riwBulan)) + '" target="_blank" rel="noopener">' + ic("download") + "Unduh PDF form</a>" : "") +
+        '<button class="tombol ' + (psExcel() ? "" : "hantu ") + 'kecil" type="button" data-aksi="ps-cetak">' + ic("download") + "Cetak / simpan PDF</button>" +
+        '<a class="tombol hantu kecil" href="' + esc(psUrlSheet(t.gid, blok.mulai)) + '" target="_blank" rel="noopener">' + ic("sheet") + "Buka di spreadsheet</a>" : "") + "</div>" +
+      '<div class="chips terang ps-rekap" role="group" aria-label="Jumlah permintaan per tim bulan ini">' +
+      rekap.map(function (r) { return '<button class="chip" type="button" data-aksi="ps-riw-tim" data-nilai="' + esc(r.t.tab) + '" aria-pressed="' + (r.t.tab === PS.riwTim) + '">' + esc(r.t.nama) + " · " + r.n + "</button>"; }).join("") + "</div>" +
+      (!blok ? '<div class="kosong"><p>Blok bulan ini belum ada di tab ' + esc(t.tab) + ".</p></div>"
+        : !blok.baris.length ? '<div class="kosong"><p>Belum ada permintaan ' + esc(t.nama) + " di bulan " + psBulanNama(PS.riwBulan) + ".</p></div>"
+        : '<div class="tabel-gulir"><table class="tabel"><thead><tr><th>No</th><th>Nama barang</th><th class="ka">Diminta</th><th class="ka">Disetujui</th><th>Satuan</th><th>Penerima</th><th>Tanggal</th><th class="hp-sembunyi">Keterangan</th></tr></thead><tbody>' +
+          blok.baris.map(function (r) {
+            return "<tr><td>" + r.no + "</td><td>" + esc(r.nama) + '</td><td class="ka">' + nomorRapi(r.diminta) + '</td><td class="ka">' + (r.disetujui == null ? '<span class="pil sedang">menunggu</span>' : nomorRapi(r.disetujui)) +
+              "</td><td>" + esc(r.satuan || "—") + "</td><td>" + esc(r.penerima || "—") + "</td><td>" + esc(r.tanggal || "—") + '</td><td class="hp-sembunyi kg-ket">' + esc(r.ket || "—") + "</td></tr>";
+          }).join("") + "</tbody></table></div>") +
+      (blok ? '<p class="st-catatan">' + ic("info") + "<span>" + blok.baris.length + " baris permintaan" + (blok.kosong.length ? ", " + blok.kosong.length + " baris kosong" : "") +
+        (psExcel() ? ". <b>Cetak / simpan PDF</b> menyusun form dari data di atas, lengkap dengan kolom tanda tangan."
+          : ". Kalau baris habis, PINTU menambah baris di blok bulan itu. <b>Unduh PDF form</b> memakai form yang sama dengan yang dicetak petugas gudang, dan hanya bisa dibuka akun yang punya akses ke spreadsheet; <b>Cetak / simpan PDF</b> bisa dipakai semua pegawai.") + "</span></p>" : "") +
+      '<div class="monev-alat">' + psAlatUmum() + "</div>";
+  }
+  function psPasangRiwayat() {
+    var t = $("#ps-riw-tim"), b = $("#ps-riw-bulan");
+    if (t) t.addEventListener("change", function () { PS.riwTim = t.value; renderPersediaan(); });
+    if (b) b.addEventListener("change", function () { PS.riwBulan = +b.value; renderPersediaan(); });
+  }
+
+  /* ---- aksi ---- */
+  function psSegar(tombol) {
+    var label = tombol.innerHTML;
+    tombol.disabled = true; tombol.textContent = "Memuat…";
+    PS.muat = false;
+    psMuat(function () {
+      tombol.disabled = false; tombol.innerHTML = label;
+      if (PS.galat) { toast(PS.galat, "alert"); PS.galat = ""; return; }
+      renderPersediaan(); toast("Stok diperbarui dari spreadsheet", "check");
+    }, true);
+  }
+  function psBarisBarang(nama, jumlah) {
+    return '<div class="ps-baris-barang"><input class="ps-b-nama" list="ps-daftar-barang" placeholder="Ketik nama barang…" value="' + esc(nama || "") + '" aria-label="Nama barang" autocomplete="off">' +
+      '<input class="ps-b-jml" type="number" min="1" step="1" inputmode="numeric" value="' + esc(jumlah || 1) + '" aria-label="Jumlah">' +
+      '<button class="ikon-kecil" type="button" data-hapus-baris aria-label="Hapus barang ini">' + ic("x") + '</button><small class="ps-b-info"></small></div>';
+  }
+  function psInfoBaris(baris) {
+    var x = psCari($(".ps-b-nama", baris).value), jml = +$(".ps-b-jml", baris).value, info = $(".ps-b-info", baris);
+    if (!$(".ps-b-nama", baris).value.trim()) { info.textContent = ""; info.className = "ps-b-info"; return; }
+    if (!x) { info.textContent = "Pilih nama barang dari daftar."; info.className = "ps-b-info galat-teks"; return; }
+    info.textContent = x.stok > 0 ? "Stok " + nomorRapi(x.stok) + " " + (x.satuan || "") + (jml > x.stok ? ", jumlah melebihi stok" : "") : "Stok habis";
+    info.className = "ps-b-info" + (x.stok <= 0 || jml > x.stok ? " galat-teks" : "");
+  }
+  function dialogExcel() {
+    bukaDialog("<div>" + kepalaDlg("Pengambilan belum bisa dicatat", "Sumber persediaan saat ini file Excel (.xlsx).") +
+      '<div class="dlg-isi"><p>Stok tetap bisa dilihat dan dicek, tetapi PINTU tidak bisa menulis ke file Excel, jadi pengambilan belum bisa dicatat dari sini. Sementara ini, ambil barang lewat petugas gudang seperti biasa.</p>' +
+      (peranMin("pengelola")
+        ? "<p><b>Supaya pencatatan jalan:</b></p><ol><li>Buka file Excel itu di Google Drive.</li><li>Pilih <b>File → Simpan sebagai Google Spreadsheet</b>. Google membuat salinan berformat Google Spreadsheet.</li>" +
+          "<li>Bagikan salinan itu ke akun Google kantor sebagai <b>Editor</b>, dan minta petugas gudang mengisi salinan itu seterusnya (bukan file Excel lama).</li><li>Tempel link salinan di <b>Persediaan → Sumber data</b>.</li></ol>"
+        : "<p>Pengelola PINTU perlu mengganti sumbernya ke versi Google Spreadsheet.</p>") +
+      '</div><div class="dlg-kaki"><div></div><div class="dlg-kaki-kanan"><button class="tombol" type="button" data-aksi="tutup">Mengerti</button></div></div></div>', false);
+  }
+  /* Form permintaan siap cetak, disusun dari data di PINTU (berlaku juga untuk sumber Excel). */
+  function psCetak() {
+    var d = PS.data, t = psTim(PS.riwTim), blok = t && t.bulan[PS.riwBulan];
+    if (!blok) return;
+    var w = window.open("", "_blank");
+    if (!w) { toast("Jendela cetak diblokir browser. Izinkan pop-up untuk PINTU, lalu coba lagi.", "alert"); return; }
+    var bulan = psBulanNama(PS.riwBulan) + " " + d.tahun, kini = new Date(), kantor = ($("#kaki-kantor") && $("#kaki-kantor").textContent) || "BPS Kabupaten Kutai Kartanegara";
+    var isi = blok.baris.map(function (r) {
+      return '<tr><td class="c">' + r.no + "</td><td>" + esc(r.nama) + '</td><td class="c">' + nomorRapi(r.diminta) + '</td><td class="c">' + (r.disetujui == null ? "" : nomorRapi(r.disetujui)) +
+        '</td><td class="c">' + esc(r.satuan || "") + "</td><td>" + esc(r.penerima || "") + '</td><td class="c">' + esc(r.tanggal || "") + "</td><td>" + esc(r.ket || "") + "</td></tr>";
+    }).join("") || '<tr><td colspan="8" class="c">Belum ada permintaan pada bulan ini.</td></tr>';
+    var css = "@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font:11pt/1.35 Arial,Helvetica,sans-serif;color:#000;margin:0;padding:16px}" +
+      "h1{font-size:14pt;text-align:center;margin:0;letter-spacing:.04em}.sub{text-align:center;margin:2px 0 14px}.meta{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px}" +
+      "table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #000;padding:4px 5px;vertical-align:top}th{background:#eee;text-align:center}" +
+      ".c{text-align:center}thead{display:table-header-group}tr{page-break-inside:avoid}.catatan{font-size:9pt;margin:6px 0 0}" +
+      ".ttd{display:flex;justify-content:space-between;margin-top:28px;page-break-inside:avoid}.ttd div{width:42%;text-align:center}.ttd .garis{margin-top:64px}" +
+      ".kaki{margin-top:24px;font-size:8.5pt;color:#444}.alat{text-align:right;margin:0 0 12px}.alat button{font:inherit;padding:6px 14px;cursor:pointer}" +
+      "@media print{.alat{display:none}body{padding:0}}";
+    w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      "<title>Form Permintaan ATK · " + esc(t.nama) + " · " + esc(bulan) + "</title><style>" + css + "</style></head><body>" +
+      '<p class="alat"><button type="button" onclick="window.print()">Cetak / simpan PDF</button></p>' +
+      "<h1>FORM PERMINTAAN ATK</h1><p class=\"sub\">" + esc(kantor) + "</p>" +
+      '<div class="meta"><span>Tim kerja: <b>' + esc(t.nama) + "</b></span><span>Bulan: <b>" + esc(bulan) + "</b></span></div>" +
+      '<table><thead><tr><th rowspan="2">No.</th><th rowspan="2">Nama Barang</th><th colspan="2">Banyaknya</th><th rowspan="2">Satuan</th><th rowspan="2">Penerima/ Pengguna</th><th rowspan="2">Tanggal</th><th rowspan="2">Keterangan</th></tr>' +
+      "<tr><th>Diminta</th><th>Disetujui*</th></tr></thead><tbody>" + isi + "</tbody></table>" +
+      '<p class="catatan">* Diisi petugas persediaan.</p>' +
+      '<div class="ttd"><div>Yang meminta,<br>Tim ' + esc(t.nama) + '<p class="garis">(..............................)</p></div><div>Yang menyerahkan,<br>Petugas persediaan<p class="garis">(..............................)</p></div></div>' +
+      '<p class="kaki">Disusun dari PINTU Kukar pada ' + kini.getDate() + " " + BULAN_P[kini.getMonth()] + " " + kini.getFullYear() + ", sumber: " + esc(d.sumber.nama || "Form Permintaan") + ".</p></body></html>");
+    w.document.close();
+    w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) { /* tombol Cetak tersedia di halaman */ } }, 400);
+  }
+  function dialogAmbil(isi) {
+    var d = PS.data;
+    if (!d || !d.sumber) return;
+    if (psExcel()) { dialogExcel(); return; }
+    if (!d.tim.length) { toast("Tab form permintaan tim tidak ditemukan di spreadsheet.", "alert"); return; }
+    var timAwal = simpanLokal(K_PS_TIM) || "";
+    var penerimaAwal = (S.saya && S.saya.nama) || "";
+    var rows = (isi && isi.length ? isi : [{ nama: "", jumlah: 1 }]);
+    bukaDialog('<form id="f-ps" novalidate>' + kepalaDlg("Ambil barang dari gudang", "Dicatat di form permintaan tim, bulan " + psBulanNama(d.bulanKini) + ". " + (d.setujuOtomatis ? "Stok langsung berkurang." : "Stok berkurang setelah petugas gudang mengisi kolom Disetujui.")) +
+      '<div class="dlg-isi"><p class="galat" hidden></p>' +
+      '<div class="ps-dua"><div class="isian"><label for="ps-tim">Tim kerja</label><select id="ps-tim" required><option value="">Pilih tim…</option>' +
+      d.tim.map(function (t) { return '<option value="' + esc(t.tab) + '"' + (t.tab === timAwal ? " selected" : "") + ">" + esc(t.nama) + "</option>"; }).join("") + "</select>" +
+      '<small class="isian-ket">Dicatat atas nama tim yang meminta, supaya barang usulan satu tim tidak diambil tim lain.</small></div>' +
+      '<div class="isian"><label for="ps-penerima">Penerima</label><input id="ps-penerima" list="ps-daftar-pegawai" value="' + esc(penerimaAwal) + '" maxlength="80" autocomplete="off" required>' +
+      '<datalist id="ps-daftar-pegawai">' + (d.pegawai || []).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("") + "</datalist></div></div>" +
+      '<div class="isian"><span class="label">Barang yang diambil</span><div id="ps-baris">' + rows.map(function (r) { return psBarisBarang(r.nama, r.jumlah); }).join("") + "</div>" +
+      '<div><button class="tombol hantu kecil" type="button" id="ps-tambah">' + ic("plus") + "Tambah barang</button></div></div>" +
+      '<datalist id="ps-daftar-barang">' + d.barang.filter(function (x) { return x.stok > 0; }).map(function (x) { return '<option value="' + esc(x.nama) + '">' + esc(nomorRapi(x.stok) + " " + (x.satuan || "")) + "</option>"; }).join("") + "</datalist>" +
+      '<div class="isian"><label for="ps-catatan">Catatan (opsional)</label><input id="ps-catatan" maxlength="120" placeholder="mis. untuk pelatihan petugas SE2026"></div>' +
+      "</div>" + kakiDlg("", "Catat pengambilan") + "</form>", true);
+    var form = $("#f-ps"), wadah = $("#ps-baris");
+    $$(".ps-baris-barang", wadah).forEach(psInfoBaris);
+    wadah.addEventListener("input", function (e) { var b = e.target.closest(".ps-baris-barang"); if (b) psInfoBaris(b); });
+    wadah.addEventListener("click", function (e) {
+      var h = e.target.closest("[data-hapus-baris]");
+      if (!h) return;
+      if ($$(".ps-baris-barang", wadah).length > 1) h.closest(".ps-baris-barang").remove();
+      else { var b = h.closest(".ps-baris-barang"); $(".ps-b-nama", b).value = ""; $(".ps-b-jml", b).value = 1; psInfoBaris(b); }
+    });
+    $("#ps-tambah").addEventListener("click", function () {
+      if ($$(".ps-baris-barang", wadah).length >= 10) { toast("Paling banyak 10 barang sekali catat", "alert"); return; }
+      wadah.insertAdjacentHTML("beforeend", psBarisBarang("", 1));
+      var semua = $$(".ps-b-nama", wadah); semua[semua.length - 1].focus();
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      prosesForm(form, function () {
+        var tim = $("#ps-tim").value, penerima = $("#ps-penerima").value.trim(), barang = [], jumlahPer = {};
+        if (!tim) throw new Error("Pilih tim kerja.");
+        if (!penerima) throw new Error("Isi nama penerima.");
+        $$(".ps-baris-barang", wadah).forEach(function (b) {
+          var nm = $(".ps-b-nama", b).value.trim(), j = Math.round(+$(".ps-b-jml", b).value);
+          if (!nm) return;
+          var x = psCari(nm);
+          if (!x) throw new Error("“" + nm.slice(0, 50) + "” tidak ada di daftar stok. Pilih nama barang dari daftar.");
+          if (!(j >= 1)) throw new Error("Jumlah " + x.nama + " harus 1 atau lebih.");
+          jumlahPer[x.nama] = (jumlahPer[x.nama] || 0) + j;
+          if (jumlahPer[x.nama] > x.stok) throw new Error("Stok " + x.nama + " tinggal " + nomorRapi(x.stok) + " " + (x.satuan || "") + ".");
+          barang.push({ nama: x.nama, jumlah: j });
+        });
+        if (!barang.length) throw new Error("Pilih minimal satu barang.");
+        return panggil("persediaanAmbil", { tim: tim, penerima: penerima, catatan: $("#ps-catatan").value, barang: barang }).then(function (res) {
+          simpanLokal(K_PS_TIM, tim);
+          PS.data = res.data || PS.data;
+          PS.riwTim = tim; PS.riwBulan = res.bulan || PS.data.bulanKini;
+          return res;
+        });
+      }).then(function (res) {
+        if (!res) return;
+        var n = (res.ditulis || []).length;
+        toast(n + " barang dicatat di form " + (res.tim || "tim") + (res.setujuOtomatis ? ", stok sudah berkurang" : ""), "check");
+        if (rute.nama === "persediaan") renderPersediaan();
+      });
+    });
+  }
+  function dialogPsSumber() {
+    var d = PS.data || {}, s = d.sumber;
+    bukaDialog('<form id="f-pss" novalidate>' + kepalaDlg("Sumber data persediaan", "Spreadsheet Form Permintaan dari petugas gudang: tab STOK BARANG, satu tab form per tim, dan tab NAMA PEGAWAI.") +
+      '<div class="dlg-isi"><p class="galat" hidden></p>' +
+      '<div class="isian"><label for="pss-link">Link spreadsheet</label><input id="pss-link" type="url" value="' + esc(s && s.id ? "https://docs.google.com/spreadsheets/d/" + s.id + "/edit" : "") + '" placeholder="https://docs.google.com/spreadsheets/d/…">' +
+      '<small class="isian-ket">Bagikan spreadsheet ke akun Google kantor sebagai <b>Editor</b> supaya pengambilan barang bisa dicatat. Dengan akses Pelihat, PINTU hanya menampilkan stok. ' +
+      "File Excel (.xlsx) di Drive juga bisa dipakai, tetapi hanya dibaca: stok tampil, pengambilan tidak bisa dicatat. Link disimpan di database PINTU, tidak di GitHub.</small></div>" +
+      '<label class="centang"><input type="checkbox" id="pss-setuju"' + (d.setujuOtomatis !== false ? " checked" : "") + "><span>Isi kolom <b>Disetujui</b> otomatis sama dengan jumlah diminta, sehingga stok langsung berkurang. Hilangkan centang kalau petugas gudang ingin menyetujui dulu.</span></label>" +
+      "</div>" + kakiDlg("", "Simpan") + "</form>", false);
+    var form = $("#f-pss");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      prosesForm(form, function () {
+        var link = $("#pss-link").value.trim(), badan = { setujuOtomatis: $("#pss-setuju").checked };
+        if (link && (!s || link.indexOf(s.id) < 0)) badan.sumber = link;
+        if (!link && !(s && s.id)) throw new Error("Tempel link spreadsheet Form Permintaan.");
+        return panggil("persediaanAtur", badan).then(function (res) { PS.data = res.data; PS.galat = ""; renderRute(); });
+      }, "Sumber data persediaan tersimpan");
+    });
+  }
+
+  /* =================================================================
      BUKTI DUKUNG EVALUASI (ZI, PEKPPP, SAKIP, PPID)
      Satu berkas Drive bisa dipasang di banyak butir dan banyak evaluasi.
      ================================================================= */
@@ -2070,7 +2547,7 @@
     return '<section class="kepala-halaman"><div class="bungkus' + (jalur ? " jb-lebar" : "") + '"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>' +
       (jalur ? '<a href="#/evaluasi">Satu Bukti</a><span aria-hidden="true">/</span>Jalur bukti' : "Satu Bukti") + "</p>" +
       "<h1>Satu Bukti</h1><p class=\"kepala-sub\">" + (jalur
-        ? "Peta dokumen yang dipakai ulang di ZI, PEKPPP, PPID, dan SAKIP, digambar seperti peta KRL. Satu jalur adalah satu dokumen; stasiun yang dilewatinya adalah butir yang bisa memakai dokumen itu."
+        ? "Dokumen bukti yang dipakai di lebih dari satu butir ZI, PEKPPP, PPID, dan SAKIP. Pilih dokumennya, langsung terlihat dipakai di butir mana saja."
         : "Bukti dukung untuk semua evaluasi dalam satu tempat. Satu berkas cukup diunggah sekali ke Drive kantor, lalu dipasang di butir mana pun yang membutuhkannya — ZI, PEKPPP, SAKIP, maupun PPID.") + "</p>" +
       '<nav class="st-tab" aria-label="Bagian Satu Bukti">' +
       '<a href="#/evaluasi"' + (!jalur ? ' class="aktif" aria-current="page"' : "") + ">" + ic("clipboard") + "Bukti per evaluasi</a>" +
@@ -2667,6 +3144,19 @@
           case "monev-tim-kelola": dialogKelolaTim(); return;
           case "monev-tim-baru": dialogTimForm(null); return;
           case "monev-tim-ubah": dialogTimForm((M.data.tim || []).filter(function (x) { return x.id === t.getAttribute("data-id"); })[0]); return;
+          case "ps-ulang": PS.galat = ""; PS.data = null; renderRute(); return;
+          case "ps-segar": psSegar(t); return;
+          case "ps-sumber": dialogPsSumber(); return;
+          case "ps-ambil": dialogAmbil(t.getAttribute("data-nama") ? [{ nama: t.getAttribute("data-nama"), jumlah: 1 }] : []); return;
+          case "ps-status": PS.status = t.getAttribute("data-nilai") || "semua"; PS.tampil = 80; $$("[data-aksi='ps-status']").forEach(function (b) { b.setAttribute("aria-pressed", b === t ? "true" : "false"); }); psIsiTabel(); return;
+          case "ps-lagi": PS.tampil += 80; psIsiTabel(); return;
+          case "ps-cetak": psCetak(); return;
+          case "ps-excel-info": dialogExcel(); return;
+          case "ps-cek": psCekJalankan(); return;
+          case "ps-cek-hapus": (function () { var ta = $("#ps-cek-teks"); if (ta) { ta.value = ""; ta.focus(); } simpanLokal(K_PS_CEK, null); PS.cek = null; psIsiCek(); })(); return;
+          case "ps-cek-salin": salin(psCekTeks(), "Hasil cek disalin"); return;
+          case "ps-cek-ambil": dialogAmbil((PS.cek || []).filter(function (r) { return r.ambil > 0; }).map(function (r) { return { nama: r.barang.nama, jumlah: r.ambil }; })); return;
+          case "ps-riw-tim": PS.riwTim = t.getAttribute("data-nilai") || ""; renderPersediaan(); return;
         }
       }
       var b;
