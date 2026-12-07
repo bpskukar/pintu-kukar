@@ -225,3 +225,17 @@
 .jb-henti-st { font: 600 13px var(--f-body); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .jb-henti-st:hover { background: var(--surface-2); }
 .jb-legenda[hidden] { display: none; }
+/* ---------- butir: terhubung ke kegiatan lain ---------- */
+.jb-hub .jb-redup { margin: 0 0 8px; font-size: 13px; }
+.jb-hub-grup { margin-top: 10px; }
+.jb-hub-kepala { font: 600 13px var(--f-body); color: var(--ink-2); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.jb-hub-baris { border-top: 1px solid var(--line); padding: 8px 0 6px; }
+.jb-hub-baris p { margin: 0; }
+.jb-hub-judul { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.jb-hub-kode { font: 700 15px var(--jb-f); border: 0; background: none; padding: 0; color: var(--brand-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.jb-hub-no { font: 600 12.5px var(--f-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 6px; }
+.jb-hub-isi { font-size: 13.5px; color: var(--ink-2); margin-top: 2px !important; line-height: 1.4; }
+.jb-hub-via { font-size: 13px; color: var(--ink-2); margin-top: 4px !important; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.jb-tautan { font: 600 13px var(--f-body); border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.jb-tautan:hover { color: var(--brand-2); }
+.jb-tip-lain { color: color-mix(in srgb, var(--surface) 80%, transparent); }
