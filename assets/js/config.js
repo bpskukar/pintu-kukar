@@ -9,7 +9,7 @@ window.PINTU_KONFIG = {
   kepanjangan: "Pencarian Internal Terpadu",
   kantor: "BPS Kabupaten Kutai Kartanegara",
   tagline: "Satu pintu untuk semua berkas kantor.",
-  pintar: "https://bpskukar.github.io/",
+  pintar: "https://pintar.datakukar.com/",
   peta: "https://s.bps.go.id/PetaFinderKukar",
   satuKukar: "https://sites.google.com/view/satukukar2026",
   emailAdmin: ""

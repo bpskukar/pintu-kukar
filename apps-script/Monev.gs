@@ -8,7 +8,7 @@
       aksi monev di doPost) → Simpan.
    3. Terapkan → Kelola deployment → ikon pensil → Versi: Versi baru →
       Terapkan. Alamat /exec tidak berubah.
-   4. Buka https://bpskukar.github.io/pintu-kukar/monev/ sebagai admin →
+   4. Buka https://pintu.datakukar.com/monev/ sebagai admin →
       halaman kegiatan → tempel link spreadsheet/folder sumber → Simpan.
 
    KEAMANAN

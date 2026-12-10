@@ -52,7 +52,7 @@ Website hanya mengunduh **perubahan** sejak kunjungan terakhir, bukan daftar len
 2. **Add file → Upload files** → seret semua isi folder PINTU (index.html, sw.js, manifest.webmanifest, folder `assets`, `apps-script`) → **Commit changes**.
 3. Buka `assets/js/config.js` → ikon pensil → isi `backend: "…/exec"` dengan URL dari langkah 1.4 → **Commit changes**.
 4. **Settings → Pages** → *Source:* **Deploy from a branch** → *Branch:* `main` / `(root)` → **Save**.
-   Setelah 1–2 menit, PINTU terbuka di `https://bpskukar.github.io/pintu-kukar/`.
+   Setelah 1–2 menit, PINTU terbuka di `https://pintu.datakukar.com/`.
 
 ### 3. Akun
 1. Buka alamat PINTU → isi **Penyiapan pertama** untuk membuat akun **admin**.

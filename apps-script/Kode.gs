@@ -33,7 +33,7 @@
 var VERSI = 2;
 var RILIS = '20261130f';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
-var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
+var SITUS_URL = 'https://pintu.datakukar.com/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
 var LOG_MAKS = 60;                // paket perubahan yang disimpan untuk sinkron cepat
 var LOG_MAKS_ITEM = 20000;        // di atas ini, perangkat pegawai mengunduh daftar penuh

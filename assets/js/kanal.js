@@ -13,7 +13,7 @@ window.PINTU_KANAL = [
     tautan: [
       { nama: "SATU KUKAR 2026", url: "https://sites.google.com/view/satukukar2026", ket: "Beranda berkas & link kantor tahun berjalan", ikon: "door", utama: true },
       { nama: "Peta Finder Kukar", url: "https://s.bps.go.id/PetaFinderKukar", ket: "Pencarian peta wilayah kerja", ikon: "map", utama: true },
-      { nama: "PINTAR Kukar", url: "https://bpskukar.github.io/", ket: "Layanan statistik untuk publik", ikon: "store" },
+      { nama: "PINTAR Kukar", url: "https://pintar.datakukar.com/", ket: "Layanan statistik untuk publik", ikon: "store" },
       { nama: "Website BPS Kukar", url: "https://kukarkab.bps.go.id", ket: "Situs resmi BPS Kabupaten Kutai Kartanegara", ikon: "globe" },
       { nama: "Pelayanan Statistik Terpadu", url: "https://pst.bps.go.id/", ket: "Permintaan data & konsultasi", ikon: "users" },
       { nama: "SAPA MITRA", url: "https://sapamitra.kukarbps.web.id/", ket: "Layanan mitra statistik BPS Kukar", ikon: "phone" }
