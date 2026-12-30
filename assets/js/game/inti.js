@@ -1,0 +1,205 @@
+/* =====================================================================
+   PINTU Kukar — Main: halaman game pegawai dan alat bersama semua game.
+   Dimuat hanya saat halaman #/main dibuka.
+   Tiap game = satu berkas di assets/js/game/<id>.js yang memanggil
+     PINTU_GAME.daftarkan("<id>", function mulai(api) { ... })
+   Skor disimpan di perangkat masing-masing (localStorage), tidak dikirim.
+   ===================================================================== */
+(function () {
+  "use strict";
+  var DAFTAR = [
+    { id: "touring", judul: "Touring Kukar", ket: "Naik motor menyusuri Mahakam, kebun sawit, dan perbukitan. Ambil kuesioner, hindari truk dan lubang.", lama: "2\u20135 menit", jenis: "Balap 3D", warna: "#C2410C", tiga: true },
+    { id: "kejar", judul: "Kejar Responden", ket: "Datangi rumah yang lampunya menyala, hindari soang, dan penuhi target sebelum magrib.", lama: "2\u20135 menit", jenis: "Aksi kampung", warna: "#0F766E", tiga: true },
+    { id: "beres", judul: "Beres Arsip", ket: "Beri kata kunci pada berkas kantor yang namanya tidak jelas, supaya mudah ditemukan di PINTU.", ketPengguna: "Beri kata kunci pada berkas kantor yang namanya tidak jelas. Hasilnya jadi usulan untuk pengelola PINTU.", lama: "3\u20135 menit", jenis: "Main sambil kerja", warna: "#1C5AA3" }
+  ];
+  /* three.js 0.170.0 (MIT). Diperiksa sidik jarinya sebelum dijalankan. */
+  var TIGA = { sri: "sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28",
+    url: ["https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "https://unpkg.com/three@0.170.0/build/three.module.min.js"] };
+  var pabrik = {}, H = null, wadah = null, aktif = null, tigaJanji = null, muatJanji = {};
+  var esc = function (s) { return H.esc(s); }, ic = function (n) { return H.ic(n); };
+  function info(id) { for (var i = 0; i < DAFTAR.length; i++) if (DAFTAR[i].id === id) return DAFTAR[i]; return null; }
+
+  /* ---------------- simpanan di perangkat ---------------- */
+  function kunci(id, k) { return "pintu-game:" + (H && H.saya ? H.saya.id : "-") + ":" + id + ":" + k; }
+  function ambil(id, k, bawaan) { try { var v = localStorage.getItem(kunci(id, k)); return v == null ? bawaan : JSON.parse(v); } catch (e) { return bawaan; } }
+  function simpan(id, k, v) { try { localStorage.setItem(kunci(id, k), JSON.stringify(v)); } catch (e) {} }
+
+  /* ---------------- suara buatan (tanpa berkas audio) ---------------- */
+  var Bunyi = {
+    ctx: null, keluar: null, bisu: false,
+    siap: function () {
+      if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.keluar = this.ctx.createGain(); this.keluar.gain.value = this.bisu ? 0 : .5; this.keluar.connect(this.ctx.destination); } catch (e) { return null; } }
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(function () {});
+      return this.ctx;
+    },
+    aturBisu: function (b) { this.bisu = b; if (this.keluar) this.keluar.gain.value = b ? 0 : .5; },
+    nada: function (f, d, jenis, vol, tunda, fAkhir) {
+      var c = this.siap(); if (!c || this.bisu) return;
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (tunda || 0);
+      o.type = jenis || "sine"; o.frequency.setValueAtTime(f, t); if (fAkhir) o.frequency.exponentialRampToValueAtTime(Math.max(20, fAkhir), t + d);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(this.keluar); o.start(t); o.stop(t + d + .02);
+    },
+    derau: function (d, vol, saring) {
+      var c = this.siap(); if (!c || this.bisu) return;
+      var n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+      for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+      s.buffer = b; f.type = "lowpass"; f.frequency.value = saring || 1200; g.gain.value = vol || .25; s.connect(f); f.connect(g); g.connect(this.keluar); s.start();
+    },
+    main: function (n) {
+      var s = this;
+      ({ klik: function () { s.nada(620, .06, "triangle", .12); },
+        ambil: function () { s.nada(784, .09, "triangle", .2); s.nada(1175, .14, "triangle", .2, .07); },
+        combo: function () { [659, 784, 988, 1319].forEach(function (f, i) { s.nada(f, .1, "triangle", .18, i * .05); }); },
+        loncat: function () { s.nada(300, .18, "sine", .18, 0, 620); },
+        ketuk: function () { s.derau(.05, .4, 700); setTimeout(function () { s.derau(.05, .4, 700); }, 130); },
+        tabrak: function () { s.derau(.35, .5, 500); s.nada(150, .3, "sawtooth", .2, 0, 50); },
+        awas: function () { s.nada(440, .12, "square", .08); s.nada(440, .12, "square", .08, .18); },
+        kalah: function () { [392, 330, 262].forEach(function (f, i) { s.nada(f, .25, "triangle", .2, i * .18); }); },
+        menang: function () { [523, 659, 784, 1047].forEach(function (f, i) { s.nada(f, .22, "triangle", .2, i * .11); }); }
+      }[n] || function () {})();
+    }
+  };
+
+  /* ---------------- three.js dengan pemeriksaan sidik jari ---------------- */
+  function tiga() {
+    if (tigaJanji) return tigaJanji;
+    var coba = function (i) {
+      if (i >= TIGA.url.length) return Promise.reject(new Error("Mesin 3D tidak bisa diunduh. Periksa internet lalu coba lagi."));
+      var batal = new AbortController(), jam = setTimeout(function () { batal.abort(); }, 30000); /* CDN yang diblokir kadang diam saja */
+      return fetch(TIGA.url[i], { integrity: TIGA.sri, mode: "cors", credentials: "omit", signal: batal.signal }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (b) { clearTimeout(jam); var u = URL.createObjectURL(new Blob([b], { type: "text/javascript" })); return import(u).then(function (m) { URL.revokeObjectURL(u); return m; }); })
+        .catch(function () { clearTimeout(jam); return coba(i + 1); });
+    };
+    tigaJanji = coba(0).catch(function (e) { tigaJanji = null; throw e; });
+    return tigaJanji;
+  }
+  function muatGame(id) {
+    if (pabrik[id]) return Promise.resolve();
+    if (muatJanji[id]) return muatJanji[id];
+    muatJanji[id] = new Promise(function (ok, gagal) {
+      var s = document.createElement("script"); s.src = "assets/js/game/" + id + ".js?v=" + (H.versi || "1");
+      s.onload = s.onerror = function () { if (pabrik[id]) return ok(); delete muatJanji[id]; s.remove(); gagal(new Error("Game tidak bisa dimuat. Periksa internet lalu coba lagi.")); };
+      document.head.appendChild(s);
+    });
+    return muatJanji[id];
+  }
+
+  /* ---------------- halaman daftar game ---------------- */
+  function gambarDaftar() {
+    wadah.innerHTML =
+      '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Main</p>' +
+      '<h1>Main sebentar</h1><p class="kepala-sub">Tiga game buatan sendiri untuk rehat. Satu di antaranya sekalian membantu merapikan arsip kantor. Skor tersimpan di perangkat ini saja.</p></div></section>' +
+      '<div class="bungkus isi-halaman"><div class="gm-rak">' + DAFTAR.map(function (g) {
+        var r = ambil(g.id, "rekor", 0);
+        return '<a class="gm-kartu" href="#/main/' + g.id + '" style="--c:' + g.warna + '"><span class="gm-sampul"><img src="assets/img/game/' + g.id + ".svg?v=" + (H.versi || 1) + '" alt="" width="640" height="400"></span>' +
+          '<span class="gm-teks"><small>' + esc(g.jenis) + " \u00b7 " + esc(g.lama) + "</small><b>" + esc(g.judul) + "</b><span>" + esc(g.ketPengguna && !H.peranMin("pengelola") ? g.ketPengguna : g.ket) + "</span>" +
+          '<span class="gm-bawah"><span class="tombol">Main</span>' + (r ? "<em>Rekor " + H.angka(r) + "</em>" : "") + "</span></span></a>";
+      }).join("") + "</div></div>";
+  }
+
+  /* ---------------- panggung game ---------------- */
+  /* selama game terbuka, halaman PINTU di belakangnya tidak bisa difokus (toast tetap terbaca) */
+  function belakang(diam) { Array.prototype.forEach.call(document.querySelectorAll("#aplikasi > header, #aplikasi > main, #aplikasi > footer, #aplikasi > .lompat"), function (e) { e.inert = diam; }); }
+  function buka(id) {
+    var g = info(id); if (!g) { location.replace("#/main"); return; }
+    var p = document.createElement("div"); p.className = "gm-panggung"; p.tabIndex = -1; p.setAttribute("role", "region"); p.setAttribute("aria-label", "Game " + g.judul); p.style.setProperty("--c", g.warna);
+    p.innerHTML = '<div class="gm-bar"><a class="gm-tbl" href="#/main" aria-label="Kembali ke daftar game">' + ic("left") + "<span>Keluar</span></a><b>" + esc(g.judul) + "</b>" +
+      '<span class="gm-alat"><button class="gm-tbl" type="button" data-g="bunyi"></button><button class="gm-tbl" type="button" data-g="jeda" aria-label="Jeda" title="Jeda (P)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></span></div>' +
+      '<div class="gm-layar" data-layar></div><div class="gm-tutup" data-tutup hidden></div>';
+    document.body.appendChild(p); document.documentElement.classList.add("gm-kunci"); belakang(true); p.focus({ preventScroll: true });
+    var layar = p.querySelector("[data-layar]"), tirai = p.querySelector("[data-tutup]");
+    var S = { id: id, p: p, bersih: [], bingkai: [], ukur: [], onJeda: [], onLanjut: [], jeda: false, mati: false, raf: 0, akhir: 0, t: 0, kendali: null, panel: null };
+    aktif = S;
+    Bunyi.aturBisu(!!ambil("umum", "bisu", false));
+    var tblBunyi = p.querySelector('[data-g="bunyi"]');
+    var gambarBunyi = function () {
+      tblBunyi.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (Bunyi.bisu ? '<path d="m16 9 5 6M21 9l-5 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>') + "</svg>";
+      tblBunyi.setAttribute("aria-label", Bunyi.bisu ? "Nyalakan suara" : "Matikan suara"); tblBunyi.title = tblBunyi.getAttribute("aria-label");
+    };
+    gambarBunyi();
+    function pada(el, ev, fn, op) { el.addEventListener(ev, fn, op); S.bersih.push(function () { el.removeEventListener(ev, fn, op); }); }
+    pada(tblBunyi, "click", function () { Bunyi.aturBisu(!Bunyi.bisu); simpan("umum", "bisu", Bunyi.bisu); gambarBunyi(); });
+
+    function tutupPanel() { if (S.panel) { S.panel = null; tirai.hidden = true; tirai.innerHTML = ""; p.focus({ preventScroll: true }); } }
+    function overlay(o) {
+      S.panel = o; tirai.hidden = false;
+      tirai.innerHTML = '<div class="gm-panel" role="dialog" aria-modal="true" aria-labelledby="gm-jdl">' + (o.kecil ? "<small>" + esc(o.kecil) + "</small>" : "") + '<h2 id="gm-jdl">' + esc(o.judul) + "</h2>" + (o.isi || "") +
+        '<div class="gm-tombol">' + (o.tombol || []).map(function (b, i) { return '<button type="button" class="tombol' + (b.utama ? "" : " hantu") + '" data-i="' + i + '">' + esc(b.teks) + "</button>"; }).join("") + "</div></div>";
+      Array.prototype.forEach.call(tirai.querySelectorAll("[data-i]"), function (b) { b.addEventListener("click", function () { Bunyi.main("klik"); var t = o.tombol[+b.getAttribute("data-i")]; if (!t.tetap) tutupPanel(); if (t.aksi) t.aksi(); }); });
+      var u = tirai.querySelector(".tombol:not(.hantu)") || tirai.querySelector(".tombol"); if (u) u.focus({ preventScroll: true });
+      return tutupPanel;
+    }
+    function jeda(diam) {
+      if (S.jeda || S.mati || S.panel || !S.kendali) return; /* belum selesai dimuat: tidak ada yang dijeda */
+      S.jeda = true; S.onJeda.forEach(function (f) { f(); });
+      if (!diam) overlay({ judul: "Dijeda", tombol: [{ teks: "Lanjut", utama: true, aksi: lanjut }, { teks: "Keluar", aksi: function () { location.hash = "#/main"; } }] });
+    }
+    function lanjut() { if (!S.jeda) return; S.jeda = false; S.akhir = 0; S.onLanjut.forEach(function (f) { f(); }); }
+    pada(p.querySelector('[data-g="jeda"]'), "click", function () { if (S.jeda) { tutupPanel(); lanjut(); } else jeda(); });
+    /* sesudah diklik, fokus kembali ke panggung supaya Spasi dan Enter tidak menekan tombol itu lagi */
+    pada(p.querySelector(".gm-bar"), "click", function (e) { if (e.detail && !S.panel && !S.mati) p.focus({ preventScroll: true }); });
+    pada(document, "visibilitychange", function () { if (document.hidden) jeda(); });
+    pada(window, "keydown", function (e) {
+      if (e.key === "Tab" && S.panel) { /* fokus berputar di panel dan bar atas saja */
+        var f = Array.prototype.filter.call(p.querySelectorAll(".gm-bar a, .gm-bar button, .gm-tutup a, .gm-tutup button, .gm-tutup input, .gm-tutup select"), function (x) { return !x.disabled && x.getClientRects().length; }), n = f.indexOf(document.activeElement);
+        if (f.length) { e.preventDefault(); f[n < 0 ? 0 : (n + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+        return;
+      }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) return;
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (S.jeda) { tutupPanel(); lanjut(); } else jeda(); e.preventDefault(); }
+      else if (/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight| )$/.test(e.key) && !S.panel && !(e.key === " " && /^(A|BUTTON)$/.test((e.target || {}).tagName || ""))) e.preventDefault();
+    });
+    function ukuran() { return { w: layar.clientWidth, h: layar.clientHeight, dpr: Math.min(window.devicePixelRatio || 1, 2) }; }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { var u = ukuran(); if (u.w && u.h) S.ukur.forEach(function (f) { f(u.w, u.h, u.dpr); }); }); ro.observe(layar); S.bersih.push(function () { ro.disconnect(); }); }
+    function putar(t) {
+      if (S.mati) return;
+      S.raf = requestAnimationFrame(putar);
+      if (S.jeda) { S.akhir = 0; return; }
+      var dt = S.akhir ? Math.min(.05, (t - S.akhir) / 1000) : 0; S.akhir = t; S.t += dt;
+      for (var i = 0; i < S.bingkai.length; i++) S.bingkai[i](dt, S.t);
+    }
+    var api = {
+      info: g, wadah: layar, ukuran: ukuran, host: H,
+      kurangiGerak: !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+      sentuh: !!(window.matchMedia && matchMedia("(pointer: coarse)").matches),
+      pada: pada, bingkai: function (f) { S.bingkai.push(f); return function () { S.bingkai = S.bingkai.filter(function (x) { return x !== f; }); }; },
+      onUkur: function (f) { S.ukur.push(f); var u = ukuran(); f(u.w, u.h, u.dpr); }, onJeda: function (f) { S.onJeda.push(f); }, onLanjut: function (f) { S.onLanjut.push(f); },
+      onTutup: function (f) { S.bersih.push(f); },
+      hud: function (html) { var d = document.createElement("div"); d.className = "gm-hud"; d.innerHTML = html || ""; layar.appendChild(d); return d; },
+      overlay: overlay, tutupPanel: tutupPanel, dijeda: function () { return S.jeda; },
+      ambil: function (k, b) { return ambil(id, k, b); }, simpan: function (k, v) { simpan(id, k, v); },
+      skor: { terbaik: function () { return ambil(id, "rekor", 0); }, simpan: function (n) { n = Math.round(n); var l = ambil(id, "rekor", 0), r = n > l; if (r) simpan(id, "rekor", n); return { rekor: r && l > 0, pertama: l === 0, terbaik: Math.max(l, n) }; } },
+      bunyi: { main: function (n) { if (!S.mati) Bunyi.main(n); }, nada: function () { if (!S.mati) Bunyi.nada.apply(Bunyi, arguments); }, derau: function (a, b, c) { if (!S.mati) Bunyi.derau(a, b, c); }, konteks: function () { return Bunyi.siap(); }, keluar: function () { Bunyi.siap(); return Bunyi.keluar; } },
+      getar: function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },
+      tiga: tiga,
+      bagikan: function (teks) { var ok = function () { H.toast("Hasil disalin. Tinggal tempel di grup.", "check"); }; if (navigator.clipboard) navigator.clipboard.writeText(teks).then(ok, function () { H.toast("Tidak bisa menyalin otomatis.", "alert"); }); }
+    };
+    layar.innerHTML = '<p class="gm-muat"><span class="putar"></span>Menyiapkan ' + esc(g.judul) + "\u2026</p>";
+    muatGame(id).then(function () { return g.tiga ? tiga() : null; }).then(function (THREE) {
+      if (S.mati) return; layar.innerHTML = ""; if (THREE) api.THREE = THREE;
+      S.kendali = pabrik[id](api) || {}; S.raf = requestAnimationFrame(putar);
+    }).catch(function (e) {
+      if (S.mati) return; if (window.console) console.error(e);
+      layar.innerHTML = ""; overlay({ judul: "Game belum bisa dibuka", isi: "<p>" + esc(e.message || "Terjadi kesalahan.") + "</p>", tombol: [{ teks: "Coba lagi", utama: true, aksi: function () { tutup(); buka(id); } }, { teks: "Kembali", aksi: function () { location.hash = "#/main"; } }] });
+    });
+  }
+  function tutup() {
+    var S = aktif; if (!S) return; aktif = null; S.mati = true; cancelAnimationFrame(S.raf);
+    try { if (S.kendali && S.kendali.hancurkan) S.kendali.hancurkan(); } catch (e) { if (window.console) console.error(e); }
+    S.bersih.forEach(function (f) { try { f(); } catch (e) {} });
+    S.p.remove(); document.documentElement.classList.remove("gm-kunci"); belakang(false);
+  }
+
+  window.PINTU_GAME = {
+    daftarkan: function (id, mulai) { pabrik[id] = mulai; },
+    tampil: function (el, id, host) {
+      wadah = el; H = host;
+      if (aktif && aktif.id === id) return; /* data PINTU disegarkan: jangan ulang game yang sedang jalan */
+      var lama = aktif && aktif.id; tutup(); gambarDaftar();
+      if (id) buka(id); else if (lama) { var k = el.querySelector('[href="#/main/' + lama + '"]'); if (k) k.focus({ preventScroll: true }); }
+    },
+    tutup: tutup
+  };
+})();

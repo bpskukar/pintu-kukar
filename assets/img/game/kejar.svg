@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<defs>
+<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F58B4C"/><stop offset=".55" stop-color="#FBBE6A"/><stop offset="1" stop-color="#FFE3A6"/></linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0A868"/><stop offset="1" stop-color="#2F7F7C"/></linearGradient>
+<g id="k"><path d="M0 0C-3-30 2-62 9-92" fill="none" stroke="#5E4330" stroke-width="7" stroke-linecap="round"/><path d="M9-92c-20-16-42-12-54 6 20-8 36-6 54-6zM9-92c-10-22-32-30-50-20 20 0 34 8 50 20zM9-92c4-24 24-36 44-28-20 2-32 12-44 28zM9-92c22-14 44-8 54 12-18-10-34-12-54-12zM9-92c14 4 26 18 26 36-8-16-14-26-26-36zM9-92c-14 6-24 20-22 38 6-18 12-26 22-38z" fill="#2F6B4A"/></g>
+</defs>
+<rect width="640" height="400" fill="url(#l)"/>
+<circle cx="468" cy="142" r="50" fill="#FFF3CE"/><circle cx="468" cy="142" r="74" fill="#FFF3CE" opacity=".3"/>
+<path d="M0 176c60-34 120-26 176-10s98-30 170-14 96 26 160 6 90-18 134-4v80H0z" fill="#D98A55" opacity=".55"/>
+<path d="M0 206c70-24 150-14 224-8s150-22 226-8 130-10 190-2v50H0z" fill="#7C8B4C"/>
+<use href="#k" transform="translate(48 236) scale(1.25)"/><use href="#k" transform="translate(618 214) scale(1.1)"/><use href="#k" transform="translate(330 214) scale(.8)"/>
+<!-- sungai -->
+<path d="M0 230h640v170H0z" fill="url(#a)"/>
+<g fill="none" stroke="#FFE3A6" stroke-width="4" stroke-linecap="round" opacity=".65"><path d="M430 252h76M452 266h44M28 262h50M300 258h44M560 276h54M424 280h30"/></g>
+<!-- rumah kiri, lampunya menyala -->
+<g transform="translate(-40)"><path d="M86 236v70M136 236v70M214 236v70M258 236v70" stroke="#4E3B2E" stroke-width="9"/>
+<path d="M70 228h204v14H70z" fill="#94714E"/><path d="M88 132h168v98H88z" fill="#2FA39A"/><path d="M88 152h168M88 174h168M88 196h168M88 218h168" stroke="#24857E" stroke-width="3"/>
+<path d="M58 142 104 74h138l44 68z" fill="#C5532F"/><path d="M58 142h228v9H58z" fill="#FFF1D6"/><path d="M122 76 98 140M150 76l-10 64M178 76l2 64M206 76l14 64M230 78l28 62" stroke="#A2411F" stroke-width="4"/>
+<path d="M150 162h42v68h-42z" fill="#FFE27A" stroke="#FFF1D6" stroke-width="6"/><path d="M102 166h32v32h-32zM210 166h32v32h-32z" fill="#FFE27A" stroke="#FFF1D6" stroke-width="5"/>
+<!-- tuan rumah melambai --><g transform="translate(76)"><path d="M156 230c0-24 4-34 15-34s15 10 15 34z" fill="#C2557A"/><path d="M182 204l14-20" stroke="#C2557A" stroke-width="7" stroke-linecap="round"/><circle cx="197" cy="181" r="4.5" fill="#C98A5C"/><circle cx="171" cy="186" r="13" fill="#F4C2A8"/><circle cx="171" cy="188" r="9" fill="#C98A5C"/><path d="M167 187v1M175 187v1M167 192q4 4 8 0" stroke="#3A2212" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+<path d="M80 208h62M200 208h64M84 208v22M104 208v22M124 208v22M142 206v24M200 206v24M220 208v22M240 208v22M260 208v22" stroke="#FFF1D6" stroke-width="5"/></g>
+<g transform="translate(132 40)"><circle r="34" fill="#FFE27A" opacity=".45"/><path d="M0-22a20 20 0 0 0-11 37v7h22v-7a20 20 0 0 0-11-37z" fill="#FFE04D" stroke="#7A4A12" stroke-width="4"/><path d="M-8 28H8" stroke="#7A4A12" stroke-width="6" stroke-linecap="round"/></g>
+<!-- rumah kanan -->
+<g transform="translate(40 -4)"><path d="M440 238v54M500 238v54M566 238v54" stroke="#4E3B2E" stroke-width="8"/><path d="M424 230h160v12H424z" fill="#94714E"/><path d="M438 166h132v66H438z" fill="#EDB13F"/><path d="M438 184h132M438 202h132M438 218h132" stroke="#D0952B" stroke-width="3"/><path d="M416 176 504 118l90 58z" fill="#5F8FA8"/><path d="M416 176h178v8H416z" fill="#FFF1D6"/><path d="M490 196h30v36h-30z" fill="#8A4B2D"/><path d="M450 196h24v20h-24zM536 196h24v20h-24z" fill="#3F5F6B" stroke="#FFF1D6" stroke-width="4"/></g>
+<!-- gang papan ulin -->
+<path d="M0 306h640v64H0z" fill="#7A6049"/><path d="M0 306h640v7H0z" fill="#9A7B5C"/><path d="M0 364h640v10H0z" fill="#4E3B2E"/>
+<path d="M44 306l-14 58M98 306l-12 58M152 306l-10 58M206 306l-7 58M260 306l-4 58M314 306l-1 58M368 306l2 58M422 306l5 58M476 306l8 58M530 306l10 58M584 306l13 58" stroke="#5B4635" stroke-width="4"/>
+<path d="M30 370v30M190 370v30M360 370v30M530 370v30" stroke="#3E2F25" stroke-width="13"/>
+<ellipse cx="452" cy="352" rx="62" ry="8" fill="#3E2F25" opacity=".4"/><ellipse cx="226" cy="354" rx="84" ry="8" fill="#3E2F25" opacity=".4"/>
+<!-- petugas lari panik -->
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M444 306l-26 18-22-8" fill="none" stroke="#2C3E57" stroke-width="17"/><path d="M398 318l-12 14" stroke="#2B6CB0" stroke-width="9"/><path d="M456 306l24 14 4 22" fill="none" stroke="#2C3E57" stroke-width="17"/><path d="M476 350h24" stroke="#2B6CB0" stroke-width="9"/>
+<path d="M428 250q22-14 46 0l-4 60q-20 8-40 0z" fill="#F0641E"/><path d="M448 246h12l-2 66h-10z" fill="#FFF1D6"/><path d="M430 288q20 8 42 0" stroke="#FFE08A" stroke-width="6" fill="none"/>
+<path d="M432 256l-24-22-6-30" fill="none" stroke="#FFF1D6" stroke-width="13"/><circle cx="401" cy="198" r="8" fill="#C98A5C"/>
+<path d="M470 258l26 12 18-10" fill="none" stroke="#FFF1D6" stroke-width="13"/><g transform="rotate(14 526 246)"><path d="M508 224h36v46h-36z" fill="#8A4B2D"/><path d="M512 220h32v42h-32z" fill="#fff"/><path d="M517 229h22M517 238h22M517 247h14" stroke="#E2711D" stroke-width="3.5"/></g>
+<circle cx="456" cy="212" r="38" fill="#C98A5C"/><path d="M419 206q-2-34 37-36 40 2 38 34-20-14-40-12-22 0-35 14z" fill="#2B1D17"/>
+<ellipse cx="451" cy="208" rx="11" ry="13" fill="#fff"/><ellipse cx="479" cy="208" rx="10" ry="13" fill="#fff"/><circle cx="446" cy="210" r="5" fill="#20140E"/><circle cx="474" cy="210" r="5" fill="#20140E"/><ellipse cx="467" cy="233" rx="9" ry="11" fill="#7A1F1C"/><ellipse cx="467" cy="239" rx="6" ry="4" fill="#E8696B"/>
+<path d="M404 184q52-24 104-2 4 8-6 8-46-12-92 2-10 0-6-8z" fill="#FFE9BC"/><path d="M424 176q-2-36 32-37 34 1 32 35-32-10-64 2z" fill="#FFE9BC"/><path d="M424 176q-1-6 0-11 32-11 64-2v11q-32-10-64 2z" fill="#F0641E"/>
+</g>
+<path d="M392 168l-12-10M384 190l-16-4M516 168l12-12" stroke="#BFE6EA" stroke-width="6" stroke-linecap="round"/>
+<!-- soang mengejar -->
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M196 322l-16 20-14-2M232 322l14 18 16-6" fill="none" stroke="#F28A1C" stroke-width="9"/><path d="M160 344l22-6-6 12zM256 338l22-8-4 14z" fill="#F28A1C"/>
+<path d="M132 268l-30-18 34 2-22-22 48 26z" fill="#E4DCC8"/><path d="M196 262q-34-58-92-66 14 12 14 18-18-6-28-4 18 8 24 18-14-2-22 2 40 10 62 48z" fill="#E9E2CF"/>
+<path d="M136 272q30-34 86-28 38 6 40 34-8 48-70 48-52-4-56-54z" fill="#FBF7EA"/><path d="M246 288q34-10 74-40" stroke="#FBF7EA" stroke-width="25" fill="none"/>
+<path d="M150 296q40 26 92 6-20 24-50 24-30-4-42-30z" fill="#E4DCC8"/>
+<path d="M206 262q-10-66-72-92 8 16 4 22-14-12-26-12 14 14 16 26-12-6-22-4 36 24 60 66z" fill="#FFFDF4" stroke="#DCD3BC" stroke-width="3"/>
+<circle cx="330" cy="238" r="21" fill="#FBF7EA"/><path d="M346 226l36-6q6 6-2 10l-32 8z" fill="#F28A1C"/><path d="M344 242l30 12q0 8-8 7l-28-8z" fill="#D9680F"/><path d="M348 238l22 8-22 0z" fill="#E8696B"/><circle cx="345" cy="220" r="8" fill="#E06A10"/><circle cx="333" cy="233" r="4.5" fill="#15100C"/><path d="M322 220l16 7" stroke="#3A2A1C" stroke-width="5"/>
+</g>
+<path d="M352 196l4-16M368 200l12-13M336 196l-7-14" stroke="#C62F12" stroke-width="6" stroke-linecap="round"/>
+<!-- kuesioner beterbangan -->
+<g fill="#fff" stroke="#C9A774" stroke-width="2"><path d="M556 130l26-10 10 28-26 10z"/><path d="M360 118l24 8-10 26-24-8z"/><path d="M582 270l26 6-6 28-26-6z"/></g>
+<g stroke="#E2711D" stroke-width="3" stroke-linecap="round"><path d="M564 134l14-5M568 143l14-5M365 126l12 4M361 135l12 4M588 280l13 3M586 289l13 3"/></g>
+</svg>

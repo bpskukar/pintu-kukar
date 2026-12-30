@@ -58,6 +58,7 @@
     calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     cycle: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/>',
+    gim: '<path d="M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.6 2.6 0 0 1-4.5 1.2L15 16H9l-1.7 1.6a2.6 2.6 0 0 1-4.5-1.2L2.1 13A5 5 0 0 1 7 7z"/><path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     pencil: '<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
@@ -357,6 +358,7 @@
 
   function sesiBerakhir(pesan) {
     if (!sesi) return;
+    if (window.PINTU_GAME) window.PINTU_GAME.tutup();
     sesi = null; S.saya = null;
     hapusSesi();
     Gudang.kosongkan();
@@ -506,7 +508,7 @@
   /* =================================================================
      RUTE
      ================================================================= */
-  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan", "dls"];
+  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan", "dls", "main"];
   var rute = { nama: "beranda", arg: "" };
   function tampilkan(nama) {
     var wadah = nama === "monev-dasbor" ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama;
@@ -532,6 +534,7 @@
     if (/^#\/persediaan/.test(h)) return { nama: "persediaan", arg: "" };
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
     if (/^#\/dls/.test(h)) return { nama: "dls" };
+    if ((m = h.match(/^#\/main(?:\/([\w-]+))?/))) return { nama: "main", arg: m[1] || "" };
     if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
     if (/^#\/panduan/.test(h)) return { nama: "panduan" };
@@ -542,6 +545,7 @@
   function keRute() {
     var lama = rute.nama + rute.arg;
     rute = bacaRute();
+    if (rute.nama !== "main" && window.PINTU_GAME) window.PINTU_GAME.tutup();
     tampilkan(rute.nama);
     if (rute.nama === "beranda" && rute.q != null && rute.q !== S.q) { $("#q").value = rute.q; S.q = rute.q; S.tampil = 30; }
     renderRute();
@@ -558,6 +562,7 @@
     else if (rute.nama === "evaluasi-isi") renderEvaluasi(rute.arg);
     else if (rute.nama === "kanal") renderKanal();
     else if (rute.nama === "dls") renderDls();
+    else if (rute.nama === "main") renderMain();
     else if (rute.nama === "surat") renderSuratTugas();
     else if (rute.nama === "monev") renderMonev();
     else if (rute.nama === "monev-dasbor") renderMonev();
@@ -1245,6 +1250,36 @@
       '<span class="kanal-teks"><b>' + esc(t.nama) + "</b>" + (t.ket ? "<small>" + esc(t.ket) + "</small>" : "") + "</span>" +
       '<span class="kanal-luar">' + ic("external") + "</span></a>";
   }
+  /* =================================================================
+     MAIN (#/main) — game pegawai, dimuat hanya saat halamannya dibuka
+     ================================================================= */
+  var gameJanji = null;
+  function versiSitus() { var s = document.querySelector('script[src*="assets/js/app.js"]'), m = s && s.src.match(/[?&]v=([\w.-]+)/); return m ? m[1] : "1"; }
+  function muatGame() {
+    if (window.PINTU_GAME) return Promise.resolve();
+    if (gameJanji) return gameJanji;
+    gameJanji = new Promise(function (ok, gagal) {
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "assets/css/game.css?v=" + versiSitus();
+      var s = document.createElement("script"); s.src = "assets/js/game/inti.js?v=" + versiSitus();
+      var css = new Promise(function (selesai) { l.onload = l.onerror = selesai; });
+      s.onload = s.onerror = function () { if (window.PINTU_GAME) return css.then(ok); gameJanji = null; s.remove(); l.remove(); gagal(new Error("Halaman game tidak bisa dimuat.")); };
+      document.head.appendChild(l); document.head.appendChild(s);
+    });
+    return gameJanji;
+  }
+  function hostGame() {
+    return { versi: versiSitus(), saya: { id: S.saya.id, nama: S.saya.nama, peran: S.saya.peran }, peranMin: peranMin, esc: esc, ic: ic, angka: angka, toast: toast, PC: PC,
+      item: function () { return mesin.item; }, jalur: function (n) { return mesin.jalur(n); }, label: function (id) { return S.label[id] || null; },
+      kategori: function () { return S.kategori; }, memuat: function () { return !!S.muatIndeks; }, segarkan: function () { return muatData(true); },
+      simpanLabel: function (d) { return panggil("simpanLabel", d).then(function (res) { terapkanData(res); return res; }); } };
+  }
+  function renderMain() {
+    var v = $("#v-main"), id = rute.arg;
+    if (!window.PINTU_GAME) v.innerHTML = '<div class="bungkus isi-halaman"><p class="gerbang-muat"><span class="putar"></span>Menyiapkan halaman game…</p></div>';
+    muatGame().then(function () { if (rute.nama === "main" && S.saya) window.PINTU_GAME.tampil(v, rute.arg, hostGame()); })
+      .catch(function (e) { v.innerHTML = '<div class="bungkus isi-halaman"><div class="kosong"><h3>' + esc(e.message) + '</h3><p>Periksa internet lalu coba lagi.</p><p><button class="tombol" type="button">Coba lagi</button></p></div></div>'; $("button", v).onclick = renderMain; });
+  }
+
   /* =================================================================
      DLS FILEHOUSE (#/dls) — isi dari assets/js/dls.js
      ================================================================= */
@@ -3216,7 +3251,7 @@
 
     /* papan ketik: "/" untuk mencari, panah untuk memilih hasil */
     document.addEventListener("keydown", function (e) {
-      if (dlg.open) return;
+      if (dlg.open || root.classList.contains("gm-kunci")) return; /* game terbuka: papan ketik milik game */
       var ketik = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
       if (e.key === "/" && !ketik && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (rute.nama !== "beranda") location.hash = "#/"; q.focus(); q.select(); return; }
       if (e.key === "Escape" && e.target === q && q.value) { q.value = ""; S.q = ""; S.isi = null; renderBeranda(); return; }

@@ -1,6 +1,6 @@
 /* PINTU Kukar — service worker: halaman tetap terbuka walau sinyal lemah.
    Hanya berkas situs yang disimpan. Daftar berkas disimpan terpisah (IndexedDB) oleh aplikasi. */
-var CACHE = "pintu-v20261230b";
+var CACHE = "pintu-v20261231a";
 var INTI = ["./", "index.html", "assets/css/style.css", "assets/css/jalur.css", "assets/js/config.js", "assets/js/cari.js", "assets/js/kanal.js", "assets/js/dls.js", "assets/js/evaluasi.js", "assets/js/bersama.js", "assets/js/bukti-lke.js", "assets/js/jalur.js", "assets/data/jalur-bukti.json", "assets/js/app.js", "manifest.webmanifest", "assets/img/favicon.svg", "assets/img/icon-192.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(INTI).catch(function () {}); }).then(function () { return self.skipWaiting(); }));
@@ -17,7 +17,8 @@ self.addEventListener("fetch", function (e) {
       if (res && res.ok) { var salin = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, salin); }); }
       return res;
     }).catch(function () {
-      return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match("index.html"); });
+      /* utamakan versi yang persis sama; index.html hanya pengganti untuk halaman, bukan untuk skrip/gaya */
+      return caches.match(req).then(function (r) { return r || caches.match(req, { ignoreSearch: true }); }).then(function (r) { return r || (req.mode === "navigate" ? caches.match("index.html") : Response.error()); });
     }));
     return;
   }
