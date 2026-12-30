@@ -506,12 +506,12 @@
   /* =================================================================
      RUTE
      ================================================================= */
-  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan"];
+  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan", "dls"];
   var rute = { nama: "beranda", arg: "" };
   function tampilkan(nama) {
     var wadah = nama === "monev-dasbor" ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama;
     TAMPILAN.forEach(function (t) { $("#v-" + t).hidden = t !== wadah; });
-    var navNama = nama === "kategori-semua" || nama === "kategori" ? "kategori" : (nama === "monev-tim" || nama === "monev-dasbor") ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama === "folder" ? "" : nama;
+    var navNama = nama === "kategori-semua" || nama === "kategori" || nama === "dls" ? "kategori" : (nama === "monev-tim" || nama === "monev-dasbor") ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama === "folder" ? "" : nama;
     $$("[data-nav]").forEach(function (a) { a.classList.toggle("aktif", a.getAttribute("data-nav") === navNama); });
   }
   function bacaRute() {
@@ -531,6 +531,7 @@
     if (/^#\/persediaan\/riwayat/.test(h)) return { nama: "persediaan", arg: "riwayat" };
     if (/^#\/persediaan/.test(h)) return { nama: "persediaan", arg: "" };
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
+    if (/^#\/dls/.test(h)) return { nama: "dls" };
     if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
     if (/^#\/panduan/.test(h)) return { nama: "panduan" };
@@ -556,6 +557,7 @@
     else if (rute.nama === "evaluasi") renderEvaluasiPilih();
     else if (rute.nama === "evaluasi-isi") renderEvaluasi(rute.arg);
     else if (rute.nama === "kanal") renderKanal();
+    else if (rute.nama === "dls") renderDls();
     else if (rute.nama === "surat") renderSuratTugas();
     else if (rute.nama === "monev") renderMonev();
     else if (rute.nama === "monev-dasbor") renderMonev();
@@ -749,6 +751,13 @@
     if (!html) html = '<div class="kosong" style="grid-column:1/-1"><p>Belum ada kategori.' + (peranMin("pengelola") ? " Aktifkan <b>Kelola</b> (ikon pensil di kanan atas) lalu klik <b>Kategori baru</b>." : " Pengelola PINTU akan menambahkannya.") + "</p></div>";
     return html;
   }
+  /* link ke halaman PINTU sendiri: "#/dls" atau "https://pintu.datakukar.com/#/dls" → "#/dls" */
+  function hashInternal(url) {
+    var u = String(url || "").trim();
+    if (/^#\//.test(u)) return u;
+    try { var x = new URL(u); if (x.host === location.host && /^#\//.test(x.hash)) return x.hash; } catch (e) {}
+    return "";
+  }
   function cariKategori(id) { var h = null; S.kategori.forEach(function (k) { if (k.id === id) h = k; }); return h; }
 
   /* =================================================================
@@ -770,6 +779,8 @@
     if (katState.id !== id) katState = { id: id, q: "" };
     var n = nomorFolderKategori(k);
     var folderUrl = PC.idDrive(k.folder) ? "https://drive.google.com/drive/folders/" + PC.idDrive(k.folder) : "";
+    var halamanKat = [], tautanKat = [];
+    (k.tautan || []).forEach(function (t) { var h = hashInternal(t.url); if (h) halamanKat.push({ label: t.label, ket: t.ket, hash: h }); else tautanKat.push(t); });
     v.innerHTML =
       '<section class="kepala-halaman" style="--c:' + esc(k.warna) + '"><div class="bungkus">' +
       '<p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span><a href="#/kategori">Kategori</a><span aria-hidden="true">/</span>' + esc(k.nama) + "</p>" +
@@ -777,17 +788,26 @@
       (k.deskripsi ? '<p class="kepala-sub">' + esc(k.deskripsi) + "</p>" : "") +
       '<div class="kepala-aksi-hal">' +
       (n ? '<a class="tombol" href="#/f/' + n + '">' + ic("folder") + "Jelajahi folder</a>" : "") +
-      (folderUrl ? '<a class="tombol hantu" href="' + esc(folderUrl) + '" target="_blank" rel="noopener">' + ic("external") + "Buka di Google Drive</a>" : "") +
       (S.kelola ? '<button class="tombol aksen" type="button" data-aksi="ubah-kategori" data-id="' + esc(k.id) + '">' + ic("pencil") + "Ubah kategori &amp; link tujuan</button>" : "") +
       "</div></div></section>" +
       '<div class="bungkus isi-halaman">' +
-      ((k.tautan || []).length ? '<section><div class="bagian-kepala"><h2>Link tujuan</h2></div><div class="tujuan">' + k.tautan.map(function (t) {
+      halamanKat.map(function (t) {
+        return '<section><a class="tujuan-utama" href="' + esc(t.hash) + '" style="--c:' + esc(k.warna) + '">' +
+          '<span class="kat-ikon">' + ic(k.ikon || "globe") + '</span><span class="tu-teks"><small>Halaman</small><b>' + esc(t.label) + "</b>" +
+          (t.ket ? "<span>" + esc(t.ket) + "</span>" : "") + '</span><span class="tu-aksi">Buka halaman' + ic("right") + "</span></a></section>";
+      }).join("") +
+      (folderUrl ? '<section><a class="tujuan-utama" href="' + esc(folderUrl) + '" target="_blank" rel="noopener" style="--c:' + esc(k.warna) + '">' +
+        '<span class="kat-ikon">' + ic("folder") + '</span><span class="tu-teks"><small>Drive utama</small><b>' + esc(n ? mesin.jalur(n).slice(-1)[0][1] : (k.singkat || k.nama)) + "</b>" +
+        '<span>' + (n && jumlahKat[k.id] != null ? angka(jumlahKat[k.id]) + " berkas di dalamnya. " : "") + "Semua folder " + esc(k.nama) + " ada di sini.</span></span>" +
+        '<span class="tu-aksi">Buka di Google Drive' + ic("external") + "</span></a></section>" : "") +
+      (tautanKat.length ? '<section><div class="bagian-kepala"><h2>' + (folderUrl || halamanKat.length ? "Link lainnya" : "Link tujuan") + '</h2></div><div class="tujuan">' + tautanKat.map(function (t) {
         var host = ""; try { host = new URL(t.url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; }
-        return '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + ic(/drive\.google\.com\/drive\/folders/.test(t.url) ? "folder" : "link") + "<span><b>" + esc(t.label) + "</b><small>" + esc(t.ket || host) + "</small></span></a>";
+        return '<a href="' + esc(t.url) + '" target="_blank" rel="noopener" title="' + esc(t.label + (t.ket ? " — " + t.ket : "")) + '">' + ic(/drive\.google\.com\/drive\/folders/.test(t.url) ? "folder" : "link") + "<span><b>" + esc(t.label) + "</b><small>" + esc(t.ket || host) + "</small></span></a>";
       }).join("") + "</div></section>" : "") +
       (n ? '<section><div class="bagian-kepala"><h2>Cari di ' + esc(k.nama) + '</h2></div><div class="kotak-saring">' + ic("search") + '<label class="sr" for="kat-q">Cari di kategori ini</label><input id="kat-q" type="search" placeholder="Cari berkas di folder ' + esc(k.nama) + '…" value="' + esc(katState.q) + '"></div></section>' +
         '<section id="kat-hasil"></section>'
-        : '<div class="kosong"><p>Kategori ini belum punya folder Google Drive' + (S.kelola ? ", atau foldernya tidak ada di daftar berkas. Klik <b>Ubah kategori</b> lalu tempel link foldernya." : ".") + "</p></div>") +
+        : folderUrl ? (S.kelola ? '<div class="kosong"><p>Folder utama belum ada di daftar berkas PINTU, jadi pencarian di kategori ini belum aktif. Pastikan folder itu dibagikan ke akun kantor dan berada di folder yang dipindai PINTU.</p></div>' : "")
+        : S.kelola ? '<div class="kosong"><p>Kategori ini belum punya folder Google Drive. Klik <b>Ubah kategori</b> lalu tempel link foldernya bila ingin pencarian di kategori ini.</p></div>' : "") +
       "</div>";
     if (n) {
       var inp = $("#kat-q"), tunda;
@@ -1225,6 +1245,129 @@
       '<span class="kanal-teks"><b>' + esc(t.nama) + "</b>" + (t.ket ? "<small>" + esc(t.ket) + "</small>" : "") + "</span>" +
       '<span class="kanal-luar">' + ic("external") + "</span></a>";
   }
+  /* =================================================================
+     DLS FILEHOUSE (#/dls) — isi dari assets/js/dls.js
+     ================================================================= */
+  var dlsStatus = { id: "", baris: null, galat: "", q: "" }, dlsKatQ = "";
+  function dlsLuar(url) { return hashInternal(url) ? "" : ' target="_blank" rel="noopener"'; }
+  function dlsHref(url) { return esc(hashInternal(url) || url); }
+  function dlsIdSheet(x) { var m = String(x || "").match(/\/d\/([\w-]{20,})/); return m ? m[1] : (/^[\w-]{20,}$/.test(String(x || "").trim()) ? String(x).trim() : ""); }
+  function renderDls() {
+    var D = window.PINTU_DLS || {}, P = D.publikasi || {}, v = $("#v-dls"), kelola = peranMin("pengelola");
+    var belum = function (teks) { return '<span class="dls-belum">' + ic("clock") + esc(teks || "Belum diatur") + "</span>"; };
+    var langkah = (P.langkah || []).map(function (l) {
+      return '<article class="dls-langkah"><div class="dls-no">' + esc(l.no) + '</div><div class="dls-langkah-isi"><h3>' + esc(l.nama) + "</h3>" +
+        '<p class="dls-lengkap">' + esc(l.lengkap || "") + "</p>" +
+        '<p class="dls-batas">' + ic("calendar") + "<span>Paling lambat <b>" + esc(l.batas) + "</b></span></p>" +
+        (l.ket ? '<p class="dls-ket">' + esc(l.ket) + "</p>" : "") +
+        '<div class="dls-aksi">' +
+        (l.submit ? '<a class="tombol" href="' + dlsHref(l.submit) + '"' + dlsLuar(l.submit) + ">" + ic("upload") + "Kirim " + esc(l.nama) + "</a>" : belum("Form kirim belum diatur")) +
+        (l.template ? '<a class="tombol hantu" href="' + dlsHref(l.template) + '"' + dlsLuar(l.template) + ">" + ic("download") + "Template</a>" : "") +
+        "</div></div></article>";
+    }).join("");
+    var bahan = (P.bahan || []).map(function (b) {
+      var isi = function (tambah) { return '<span class="kat-ikon">' + ic(b.ikon || "folder") + '</span><span class="dls-bahan-teks"><b>' + esc(b.nama) + "</b><small>" + esc(b.ket || "") + "</small>" + (tambah || "") + "</span>"; };
+      return b.url ? '<a class="dls-bahan" href="' + dlsHref(b.url) + '"' + dlsLuar(b.url) + ' title="' + esc(b.nama) + '">' + isi() + ic("external") + "</a>"
+        : '<div class="dls-bahan kosong-link">' + isi(belum()) + "</div>";
+    }).join("");
+    var lain = (D.lainnya || []).map(function (b) {
+      var isi = function (tambah) { return '<span class="kat-ikon">' + ic(b.ikon || "link") + '</span><span class="dls-bahan-teks"><b>' + esc(b.nama) + "</b><small>" + esc(b.ket || "") + "</small>" + (tambah || "") + "</span>"; };
+      return b.url ? '<a class="dls-bahan" href="' + dlsHref(b.url) + '"' + dlsLuar(b.url) + ">" + isi() + ic(hashInternal(b.url) ? "right" : "external") + "</a>"
+        : '<div class="dls-bahan kosong-link">' + isi(belum("Segera")) + "</div>";
+    }).join("");
+    var kode = esc(D.kode || "6403");
+    v.innerHTML =
+      '<section class="kepala-halaman dls-kepala" style="--c:#C27C0E"><div class="bungkus">' +
+      '<p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span><a href="#/kategori">Kategori</a><span aria-hidden="true">/</span>DLS Filehouse</p>' +
+      '<div class="judul-ikon"><span class="kat-ikon" style="--c:#C27C0E">' + ic("book") + '</span><div><h1>DLS Filehouse</h1><p class="kepala-sub" style="margin-top:2px">Diseminasi &amp; Layanan Statistik · ' + esc(D.satker || "") + "</p></div></div>" +
+      '<p class="kepala-sub">' + esc(P.pengantar || "") + "</p>" +
+      '<div class="kepala-aksi-hal dls-loncat">' +
+      [["dls-kirim", "upload", "Kirim publikasi"], ["dls-status", "table", "Status publikasi"], ["dls-bahan", "folder", "Bahan penyusunan"], ["dls-katalog", "textsearch", "Nomor katalog"]].map(function (x) {
+        return '<button class="tombol hantu" type="button" data-dls-ke="' + x[0] + '">' + ic(x[1]) + x[2] + "</button>";
+      }).join("") + "</div></div></section>" +
+      '<div class="bungkus isi-halaman">' +
+      '<section id="dls-kirim"><div class="bagian-kepala"><h2>Kirim publikasi</h2><p class="muted">Tiga tahap, berurutan. Hitung mundur dari tanggal rilis.</p></div><div class="dls-alur">' + langkah + "</div></section>" +
+      '<section id="dls-status"><div class="bagian-kepala"><h2>Status publikasi ARC</h2></div><div id="dls-status-isi"></div>' +
+      (P.dashboard ? '<div class="dls-dasbor"><iframe src="' + esc(P.dashboard) + '" title="Dasbor publikasi ARC" loading="lazy" allowfullscreen></iframe></div>' : "") + "</section>" +
+      '<section id="dls-bahan"><div class="bagian-kepala"><h2>Bahan penyusunan publikasi</h2></div><div class="dls-grid">' + bahan + "</div></section>" +
+      '<section id="dls-katalog"><div class="bagian-kepala"><h2>Nomor katalog</h2></div>' +
+      '<div class="dls-format">' +
+      "<div><small>Publikasi kabupaten</small><b>XXXXXXX." + kode + "</b><span>contoh 1102001." + kode + "</span></div>" +
+      "<div><small>Publikasi kecamatan</small><b>XXXXXXX." + kode + "<i>kkk</i></b><span>kkk = 3 digit kode kecamatan, contoh 1102001." + kode + "010</span></div>" +
+      "<div><small>Nomor publikasi</small><b>" + kode + "0.<i>TT</i><i>nnn</i></b><span>TT = tahun, nnn = urutan; diberikan setelah SPRP diinput</span></div></div>" +
+      '<div class="kotak-saring">' + ic("search") + '<label class="sr" for="dls-kat-q">Saring nomor katalog</label><input id="dls-kat-q" type="search" placeholder="Saring nomor atau judul…" value="' + esc(dlsKatQ) + '"></div>' +
+      '<div id="dls-kat-tabel"></div>' +
+      (P.katalogLengkap ? '<p class="dls-catatan">' + ic("info") + '<span>Contoh di atas diambil dari publikasi BPS Kukar yang sudah rilis. Daftar lengkap nomor katalog BPS ada di <a href="' + esc(P.katalogLengkap) + '" target="_blank" rel="noopener">DLS Filehouse BPS Kaltim</a> (kata sandi dari tim DLS Provinsi).</span></p>' : "") +
+      "</section>" +
+      (lain ? '<section><div class="bagian-kepala"><h2>Halaman DLS lainnya</h2></div><div class="dls-grid">' + lain + "</div></section>" : "") +
+      (kelola ? '<p class="kanal-kaki">Isi halaman ini diatur di berkas <b>assets/js/dls.js</b>. Link yang masih kosong tampil sebagai <i>Belum diatur</i>.</p>' : "") +
+      "</div>";
+    $$("[data-dls-ke]", v).forEach(function (b) { b.addEventListener("click", function () { var el = document.getElementById(b.getAttribute("data-dls-ke")); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }); });
+    $("#dls-kat-q").addEventListener("input", function (e) { dlsKatQ = e.target.value; tabelKatalogDls(); });
+    tabelKatalogDls();
+    muatStatusDls();
+  }
+  function tabelKatalogDls() {
+    var P = (window.PINTU_DLS || {}).publikasi || {}, q = dlsKatQ.trim().toLowerCase();
+    var baris = (P.katalog || []).filter(function (k) { return !q || (k.no + " " + k.judul).toLowerCase().indexOf(q) >= 0; });
+    $("#dls-kat-tabel").innerHTML = baris.length
+      ? '<div class="tabel-gulir"><table class="tabel dls-kat"><thead><tr><th>Nomor katalog</th><th>Judul publikasi</th></tr></thead><tbody>' +
+        baris.map(function (k) { return "<tr><td><code>" + esc(k.no) + "</code></td><td>" + esc(k.judul) + "</td></tr>"; }).join("") + "</tbody></table></div>"
+      : '<p class="muted">Tidak ada nomor katalog yang cocok.</p>';
+  }
+  /* Status ARC dari Google Sheet publik, lewat gviz (JSONP) supaya tidak terbentur CORS */
+  function muatStatusDls() {
+    var P = (window.PINTU_DLS || {}).publikasi || {}, id = dlsIdSheet(P.statusSheet), el = $("#dls-status-isi");
+    if (!el) return;
+    if (!id) {
+      el.innerHTML = '<div class="kosong"><p>Daftar status publikasi ARC BPS Kukar akan tampil di sini.</p>' +
+        (peranMin("pengelola") ? '<p class="muted">Tempel link Google Sheet status publikasi di kolom <b>statusSheet</b> pada assets/js/dls.js. Sheet perlu dibagikan “Siapa saja yang memiliki link”.</p>' : "") + "</div>";
+      return;
+    }
+    if (dlsStatus.id === id && dlsStatus.baris) { gambarStatusDls(); return; }
+    el.innerHTML = '<p class="gerbang-muat"><span class="putar"></span>Memuat status publikasi…</p>';
+    var nama = "__dlsStatus" + Date.now(), s = document.createElement("script"), selesai = false;
+    window[nama] = function (r) {
+      selesai = true; delete window[nama]; s.remove();
+      try {
+        var kol = r.table.cols.map(function (c) { return c.label || c.id; });
+        var isi = r.table.rows.map(function (row) { return row.c.map(function (c) { return c ? (c.f != null ? c.f : c.v) : ""; }); });
+        if (!kol.some(function (x) { return x; }) && isi.length) kol = isi.shift().map(String);
+        dlsStatus = { id: id, kolom: kol, baris: isi, q: dlsStatus.q || "" };
+      } catch (e) { dlsStatus = { id: id, baris: null, galat: "Format sheet tidak terbaca." }; }
+      gambarStatusDls();
+    };
+    s.src = "https://docs.google.com/spreadsheets/d/" + id + "/gviz/tq?tqx=out:json;responseHandler:" + nama;
+    s.onerror = function () { if (!selesai) { dlsStatus = { id: id, baris: null, galat: "Sheet tidak bisa dibuka. Pastikan dibagikan “Siapa saja yang memiliki link”." }; gambarStatusDls(); } };
+    document.head.appendChild(s);
+    setTimeout(function () { if (!selesai) s.onerror(); }, 15000);
+  }
+  function gambarStatusDls() {
+    var el = $("#dls-status-isi"); if (!el) return;
+    if (!dlsStatus.baris) { el.innerHTML = '<div class="kosong"><p>' + esc(dlsStatus.galat || "Status belum bisa dimuat.") + "</p></div>"; return; }
+    var q = (dlsStatus.q || "").toLowerCase(), kol = dlsStatus.kolom;
+    var iStatus = kol.findIndex(function (k) { return /^status$/i.test(String(k).trim()); });
+    var semua = dlsStatus.baris.filter(function (r) { return r.join("").trim(); });
+    /* kolom yang masih kosong di semua baris disembunyikan; muncul sendiri begitu diisi */
+    var pakai = kol.map(function (k, i) { return i === iStatus || (String(k || "").trim() && semua.some(function (r) { return r[i] != null && String(r[i]).trim(); })); });
+    var jenis = kol.map(function (k) { k = String(k || ""); return /judul/i.test(k) ? "dls-judul" : /catatan|keterangan/i.test(k) ? "dls-panjang" : /^no\.?$/i.test(k.trim()) ? "dls-no-kol" : "dls-pendek"; });
+    var baris = semua.filter(function (r) { return !q || r.join(" ").toLowerCase().indexOf(q) >= 0; });
+    var nKol = pakai.filter(Boolean).length;
+    el.innerHTML = '<div class="kotak-saring">' + ic("search") + '<label class="sr" for="dls-st-q">Saring status publikasi</label><input id="dls-st-q" type="search" placeholder="Saring judul, tim, atau status…" value="' + esc(dlsStatus.q || "") + '"></div>' +
+      '<div class="tabel-gulir"><table class="tabel dls-st"><thead><tr>' + kol.map(function (k, i) { return pakai[i] ? '<th class="' + jenis[i] + '">' + esc(k) + "</th>" : ""; }).join("") + "</tr></thead><tbody>" +
+      (baris.length ? baris.map(function (r) {
+        return "<tr>" + kol.map(function (k, i) {
+          if (!pakai[i]) return "";
+          var t = r[i] == null ? "" : String(r[i]);
+          if (i === iStatus && t) return '<td class="dls-pendek"><span class="dls-st-label ' + (/rilis/i.test(t) && !/menunggu|belum|siap/i.test(t) ? "ok" : /menunggu|revisi|belum|siap|draft|sprp/i.test(t) ? "tunggu" : "") + '">' + esc(t) + "</span></td>";
+          return '<td class="' + jenis[i] + '">' + esc(t) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") : '<tr><td colspan="' + nKol + '" class="muted">Tidak ada yang cocok.</td></tr>') + "</tbody></table></div>" +
+      (peranMin("pengelola") ? '<p class="dls-catatan">' + ic("info") + '<span>Tim DLS memperbarui status langsung di <a href="https://docs.google.com/spreadsheets/d/' + esc(dlsStatus.id) + '/edit" target="_blank" rel="noopener">Google Sheet status publikasi</a>. Perubahan tampil setelah halaman dimuat ulang.</span></p>' : "");
+    var inp = $("#dls-st-q");
+    inp.addEventListener("input", function () { dlsStatus.q = inp.value; var pos = inp.selectionStart; gambarStatusDls(); var b = $("#dls-st-q"); b.focus(); b.setSelectionRange(pos, pos); });
+  }
+
   function renderKanal() {
     var v = $("#v-kanal"), grup = daftarKanal();
     var jumlah = grup.reduce(function (a, g) { return a + g.tautan.length; }, 0);
