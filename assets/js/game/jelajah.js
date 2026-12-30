@@ -496,6 +496,7 @@
     function halang(x0, z0, x1, z1) { /* bagian garis yang bebas dari bangunan/pohon, 0..1 */
       var d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.1), i, x, z; for (i = 1; i <= n; i++) { x = lerp(x0, x1, i / n); z = lerp(z0, z1, i / n); if (D.tabrak(x, z, .3, "motor").kena && lantai(x, z, 99).jenis !== "air") return Math.max(0, (i - 1) / n - .5 / d); } return 1;
     }
+    function sesak(x, z) { return D.tabrak(x, z, 2.6, "motor").kena && lantai(x, z, 99).jenis !== "air"; } /* kamera menempel rumah: teras dan tangganya memenuhi layar */
     function dasar(x, z, y) { return Math.max(lantai(x, z, y).y, D.tinggi(x, z)); }
     /* bidikan sinematik; tiap bidikan mengisi _a (letak) dan _b (yang dilihat) */
     var BIDIK = [
@@ -513,7 +514,7 @@
       _a.y = Math.max(_a.y, dasar(_a.x, _a.z, _a.y) + (n === "drone" ? 6 : .7));
       if ((kam.cek = (kam.cek || 0) - dt) < 0 || o.awal) { /* pengendara harus selalu kelihatan; bidikan yang terhalang diganti */
         kam.cek = .2; if (n === "drone") { o.halang = halang(P.x, P.z, lerp(P.x, _a.x, .55), lerp(P.z, _a.z, .55)) < .97; if (o.awal && o.halang) { o.tegak = 1; o.b.f(o, 0); } if (P.jenis === "jembatan") { gantiBidik(); return kameraFilm(0); } }
-        else if (n !== "dekat") { h = halang(P.x, P.z, _a.x, _a.z); jauh = Math.hypot(_a.x - P.x, _a.z - P.z); if (h < .93 || (n === "tripod" && o.u > 2 && jauh > 30)) o.buta += o.awal ? 9 : .2; else o.buta = 0;
+        else if (n !== "dekat") { h = halang(P.x, P.z, _a.x, _a.z); if (h >= .93 && !P.air && !P.feri && sesak(_a.x, _a.z)) h = 0; jauh = Math.hypot(_a.x - P.x, _a.z - P.z); if (h < .93 || (n === "tripod" && o.u > 2 && jauh > 30)) o.buta += o.awal ? 9 : .2; else o.buta = 0;
           if (o.buta > .3) { kam.coba = (kam.coba || 0) + 1; if (kam.coba < 5) gantiBidik(); else { kam.coba = 0; kam.bidik = { b: BIDIK[5], k: 0, u: 0, buta: 0, awal: true }; kam.bidikT = 5; } return kameraFilm(0); } kam.coba = 0; }
       }
       if (o.awal) { kam.pos.copy(_a); kam.lihat.copy(_b); kam.fov = f; o.awal = false; } else { kam.pos.lerp(_a, 1 - Math.exp(-dt * 7)); kam.lihat.lerp(_b, 1 - Math.exp(-dt * 9)); kam.fov = redam(kam.fov, f, 4, dt); }
@@ -696,11 +697,11 @@
 
     /* ---------------- penyiapan dicicil: satu-dua pekerjaan tiap bingkai ---------------- */
     var kerja = [["Membentang peta dan sungai", function () { /* bila dunia menyediakan versi bertahap (generator), jalankan sepotong demi sepotong */
-        if (J.dunia.cicil) { cicilan = cicilan || J.dunia.cicil(api, data); var h = cicilan.next(); if (!h.done) { noKerja--; return; } D = h.value; } else D = J.dunia(api, data); A.add(D.grup); }], ["Memanaskan motor", function () { L = J.landmark(T); pasangKendaraan(); }],
+        if (J.dunia.cicil) { cicilan = cicilan || J.dunia.cicil(api, data); var h, m0 = performance.now(); do h = cicilan.next(); while (!h.done && performance.now() - m0 < 24); if (!h.done) { noKerja--; terus = true; return; } D = h.value; } else D = J.dunia(api, data); A.add(D.grup); }], ["Memanaskan motor", function () { L = J.landmark(T); pasangKendaraan(); }],
       ["Mendirikan tempat-tempat", function () { var k = D.tempat.map(function (e) { return ["Mendirikan tempat-tempat", function () { pasangTempat(e); }]; }).concat((data.geo.hias || []).map(function (h) { return ["Menata kota", function () { if (L.hias) pasangHias(h); }]; })); kerja.splice.apply(kerja, [noKerja, 0].concat(k)); }],
-      ["Memanggil warga", function () { siapkanKejutan(); keadaanAwal(); siapkanCahaya(); }], ["Menyiapkan paspor", function () { U = J.antar(api, data, L); kaitkan(); if (U.hud.tampil) U.hud.tampil(false); }], ["Sebentar lagi", function () { aturMutu(mutu); gambarMotor(0, 0); D.segarkan(0, 0, P, G.jam, K); sua = D.suasana(G.jam) || sua; }], ["Menanam pohon dan rumah", function () { var a = performance.now(); if (!tanamT) tanamT = a; D.segarkan(0, 0, P, G.jam, K); if (D.siap && !D.siap() && a - tanamT < 2600) { noKerja--; tundaKerja = 1; } }], ["Sebentar lagi", function () { R.compile(A, K); }], ["Siap", panelAwal]], noKerja = 0, tundaKerja = 2, tanamT = 0, lamaKerja = [], cicilan = null;
+      ["Memanggil warga", function () { siapkanKejutan(); keadaanAwal(); siapkanCahaya(); }], ["Menyiapkan paspor", function () { U = J.antar(api, data, L); kaitkan(); if (U.hud.tampil) U.hud.tampil(false); }], ["Sebentar lagi", function () { aturMutu(mutu); gambarMotor(0, 0); D.segarkan(0, 0, P, G.jam, K); sua = D.suasana(G.jam) || sua; }], ["Menanam pohon dan rumah", function () { var a = performance.now(); if (!tanamT) tanamT = a; D.segarkan(0, 0, P, G.jam, K); if (D.siap && !D.siap() && a - tanamT < 2600) { noKerja--; tundaKerja = 1; } }], ["Sebentar lagi", function () { R.compile(A, K); }], ["Siap", panelAwal]], noKerja = 0, tundaKerja = 2, tanamT = 0, lamaKerja = [], cicilan = null, terus = false;
     function siapkan() {
-      if (tundaKerja-- > 0) return; var t = performance.now(); try { while (noKerja < kerja.length && performance.now() - t < 26) { var k = kerja[noKerja++]; layar.lastChild.textContent = k[0] + "\u2026"; layar.children[1].style.setProperty("--n", (noKerja / kerja.length).toFixed(2)); var t1 = performance.now(); k[1](); lamaKerja.push([k[0], Math.round(performance.now() - t1)]); if (tundaKerja > 0) break; if (noKerja < 3) { tundaKerja = 1; break; } } }
+      if (tundaKerja-- > 0) return; var t = performance.now(); try { while (noKerja < kerja.length && performance.now() - t < 26) { var k = kerja[noKerja++]; layar.lastChild.textContent = k[0] + "\u2026"; layar.children[1].style.setProperty("--n", (noKerja / kerja.length).toFixed(2)); var t1 = performance.now(); k[1](); lamaKerja.push([k[0], Math.round(performance.now() - t1)]); if (terus) { terus = false; break; } if (tundaKerja > 0) break; if (noKerja < 3) { tundaKerja = 1; break; } } }
       catch (e) { if (window.console) console.error(e); noKerja = kerja.length; layar.remove(); gagal = true; api.overlay({ judul: "Petanya gagal disiapkan", isi: "<p>Ada bagian dunia yang tidak bisa dibuat di perangkat ini. Coba muat ulang.</p>", tombol: [{ teks: "Muat ulang", utama: true, aksi: function () { location.reload(); } }, keluar] }); }
     }
     var gagal = false, kali = 1;
