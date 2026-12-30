@@ -97,7 +97,7 @@ function jadwalPerbarui() {
 /* Setiap malam: daftar ulang semua berkas (membereskan hal yang terlewat oleh pembaruan cepat). */
 function jadwalMalam() {
   try {
-    denganIndeks_(function () { var r = bangunPenuh_(270000, true); if (!r.selesai) jadwalkanLanjutan_(); });
+    denganIndeks_(function () { jagaBerkasSistem_(); var r = bangunPenuh_(270000, true); if (!r.selesai) jadwalkanLanjutan_(); });
   } catch (e) { catatGalat_(e); }
 }
 
@@ -670,7 +670,7 @@ function bangunPenuh_(batasMs, mulaiBaru) {
   }
   if (halamanIni > 0 && Date.now() - t0 > batasMs - 60000) return berhenti();   // susun di jalankan berikutnya
   var st = bacaState_();
-  if (!st && p.getProperty('F_state')) throw new Error('Daftar berkas lama tidak terbaca dari folder sistem. Coba lagi nanti.');
+  if (!st && !berkasHilang_('state')) throw new Error('Daftar berkas lama tidak terbaca dari folder sistem. Coba lagi nanti.');
   st = st || { nomor: {}, nb: 3 };
   st.item = kumpulan;
   var hidup = {};

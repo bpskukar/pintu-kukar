@@ -8,6 +8,7 @@
 (function () {
   "use strict";
   var DAFTAR = [
+    { id: "jelajah", judul: "Jelajah Kukar", ket: "Naik motor santai keliling Kukar sesuai peta aslinya. Singgah di Mahakam, museum, jembatan, danau, sampai Tabang, dan kumpulkan cap paspornya.", lama: "sesukamu", jenis: "Jalan-jalan 3D", warna: "#1E7F4F", tiga: true, rekor: "{n} tempat dikunjungi", bagian: ["jelajah-data", "jelajah-dunia", "jelajah-landmark", "jelajah-antar"] },
     { id: "touring", judul: "Touring Kukar", ket: "Naik motor menyusuri Mahakam, kebun sawit, dan perbukitan. Ambil kuesioner, hindari truk dan lubang.", lama: "2\u20135 menit", jenis: "Balap 3D", warna: "#C2410C", tiga: true },
     { id: "kejar", judul: "Kejar Responden", ket: "Datangi rumah yang lampunya menyala, hindari soang, dan penuhi target sebelum magrib.", lama: "2\u20135 menit", jenis: "Aksi kampung", warna: "#0F766E", tiga: true },
     { id: "beres", judul: "Beres Arsip", ket: "Beri kata kunci pada berkas kantor yang namanya tidak jelas, supaya mudah ditemukan di PINTU.", ketPengguna: "Beri kata kunci pada berkas kantor yang namanya tidak jelas. Hasilnya jadi usulan untuk pengelola PINTU.", lama: "3\u20135 menit", jenis: "Main sambil kerja", warna: "#1C5AA3" }
@@ -34,18 +35,21 @@
     },
     aturBisu: function (b) { this.bisu = b; if (this.keluar) this.keluar.gain.value = b ? 0 : .5; },
     nada: function (f, d, jenis, vol, tunda, fAkhir) {
+      if (!(f > 0 && d > 0) || !isFinite(f + d)) return; /* nilai rusak dari game tidak boleh menghentikan bingkai */
+      tunda = isFinite(tunda) ? tunda : 0; vol = vol > 0 && isFinite(vol) ? vol : .2; fAkhir = isFinite(fAkhir) ? fAkhir : 0;
       var c = this.siap(); if (!c || this.bisu) return;
       var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (tunda || 0);
       o.type = jenis || "sine"; o.frequency.setValueAtTime(f, t); if (fAkhir) o.frequency.exponentialRampToValueAtTime(Math.max(20, fAkhir), t + d);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
       o.connect(g); g.connect(this.keluar); o.start(t); o.stop(t + d + .02);
     },
     derau: function (d, vol, saring) {
+      if (!(d > 0) || !isFinite(d)) return;
       var c = this.siap(); if (!c || this.bisu) return;
-      var n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+      var n = Math.max(1, Math.floor(c.sampleRate * d)), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
       for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
       var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
-      s.buffer = b; f.type = "lowpass"; f.frequency.value = saring || 1200; g.gain.value = vol || .25; s.connect(f); f.connect(g); g.connect(this.keluar); s.start();
+      s.buffer = b; f.type = "lowpass"; f.frequency.value = isFinite(saring) && saring > 0 ? saring : 1200; g.gain.value = isFinite(vol) && vol > 0 ? vol : .25; s.connect(f); f.connect(g); g.connect(this.keluar); s.start();
     },
     main: function (n) {
       var s = this;
@@ -78,11 +82,16 @@
   function muatGame(id) {
     if (pabrik[id]) return Promise.resolve();
     if (muatJanji[id]) return muatJanji[id];
-    muatJanji[id] = new Promise(function (ok, gagal) {
-      var s = document.createElement("script"); s.src = "assets/js/game/" + id + ".js?v=" + (H.versi || "1");
-      s.onload = s.onerror = function () { if (pabrik[id]) return ok(); delete muatJanji[id]; s.remove(); gagal(new Error("Game tidak bisa dimuat. Periksa internet lalu coba lagi.")); };
+    /* game besar dipecah: bagian pendukung dulu (berurutan), berkas utamanya terakhir */
+    var pesan = "Game tidak bisa dimuat. Periksa internet lalu coba lagi.";
+    var muat = function (nama, beres) { return new Promise(function (ok, gagal) {
+      var s = document.createElement("script"); s.src = "assets/js/game/" + nama + ".js?v=" + (H.versi || "1");
+      s.onload = function () { beres() ? ok() : (s.remove(), gagal(new Error(pesan))); };
+      s.onerror = function () { s.remove(); gagal(new Error(pesan)); };
       document.head.appendChild(s);
-    });
+    }); };
+    muatJanji[id] = ((info(id) || {}).bagian || []).reduce(function (j, nama) { return j.then(function () { return muat(nama, function () { return true; }); }); }, Promise.resolve())
+      .then(function () { return muat(id, function () { return !!pabrik[id]; }); }).catch(function (e) { delete muatJanji[id]; throw e; });
     return muatJanji[id];
   }
 
@@ -90,12 +99,12 @@
   function gambarDaftar() {
     wadah.innerHTML =
       '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Main</p>' +
-      '<h1>Main sebentar</h1><p class="kepala-sub">Tiga game buatan sendiri untuk rehat. Satu di antaranya sekalian membantu merapikan arsip kantor. Skor tersimpan di perangkat ini saja.</p></div></section>' +
+      '<h1>Main sebentar</h1><p class="kepala-sub">Empat game buatan sendiri untuk rehat. Satu di antaranya sekalian membantu merapikan arsip kantor. Skor tersimpan di perangkat ini saja.</p></div></section>' +
       '<div class="bungkus isi-halaman"><div class="gm-rak">' + DAFTAR.map(function (g) {
         var r = ambil(g.id, "rekor", 0);
         return '<a class="gm-kartu" href="#/main/' + g.id + '" style="--c:' + g.warna + '"><span class="gm-sampul"><img src="assets/img/game/' + g.id + ".svg?v=" + (H.versi || 1) + '" alt="" width="640" height="400"></span>' +
           '<span class="gm-teks"><small>' + esc(g.jenis) + " \u00b7 " + esc(g.lama) + "</small><b>" + esc(g.judul) + "</b><span>" + esc(g.ketPengguna && !H.peranMin("pengelola") ? g.ketPengguna : g.ket) + "</span>" +
-          '<span class="gm-bawah"><span class="tombol">Main</span>' + (r ? "<em>Rekor " + H.angka(r) + "</em>" : "") + "</span></span></a>";
+          '<span class="gm-bawah"><span class="tombol">Main</span>' + (r ? "<em>" + (g.rekor ? esc(g.rekor.replace("{n}", H.angka(r))) : "Rekor " + H.angka(r)) + "</em>" : "") + "</span></span></a>";
       }).join("") + "</div></div>";
   }
 
@@ -182,7 +191,7 @@
       S.kendali = pabrik[id](api) || {}; S.raf = requestAnimationFrame(putar);
     }).catch(function (e) {
       if (S.mati) return; if (window.console) console.error(e);
-      layar.innerHTML = ""; overlay({ judul: "Game belum bisa dibuka", isi: "<p>" + esc(e.message || "Terjadi kesalahan.") + "</p>", tombol: [{ teks: "Coba lagi", utama: true, aksi: function () { tutup(); buka(id); } }, { teks: "Kembali", aksi: function () { location.hash = "#/main"; } }] });
+      layar.innerHTML = ""; overlay({ judul: "Game belum bisa dibuka", isi: "<p>" + esc(e.message || "Terjadi kesalahan.") + "</p>", tombol: [{ teks: "Coba lagi", utama: true, aksi: function () { tutup(); if (g.bagian) { delete pabrik[id]; delete muatJanji[id]; } /* bagian yang terpotong ikut diunduh lagi */ buka(id); } }, { teks: "Kembali", aksi: function () { location.hash = "#/main"; } }] });
     });
   }
   function tutup() {
