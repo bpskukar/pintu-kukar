@@ -144,7 +144,7 @@ kbd { font: 500 12px var(--f-mono); padding: 1px 6px; border-radius: 6px; border
 .kepala { position: sticky; top: 0; z-index: 40; background: var(--head-1); color: var(--head-ink); padding-top: env(safe-area-inset-top, 0px); }
 .kepala-baris { display: flex; align-items: center; gap: 18px; min-height: 64px; }
 /* bilah atas boleh lebih lebar dari isi halaman supaya merek, menu, dan tombol tidak berebut tempat */
-@media (min-width: 1240px) { .kepala .bungkus.kepala-baris { max-width: 1340px; } }
+@media (min-width: 1100px) { .kepala .bungkus.kepala-baris { max-width: 1340px; } }
 .merek { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; margin-right: auto; min-width: 0; overflow: hidden; }
 .merek .logo { width: 36px; height: 36px; }
 .merek-teks { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
@@ -182,9 +182,10 @@ a.tombol-ikon { display: inline-grid; place-items: center; text-decoration: none
 .peran { display: inline-block; font: 600 11px/1 var(--f-body); letter-spacing: .03em; padding: 4px 7px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-2); text-transform: capitalize; }
 .peran.admin { background: var(--accent-soft); color: var(--warn); }
 .nav-hp { display: none; }
-@media (max-width: 1319px) { .merek-teks small { display: none; } }
+@media (max-width: 1319px) { .merek-teks small { display: none; } .nav a { padding: 8px 10px; } .kepala-baris { gap: 14px; } .kepala-aksi { gap: 6px; } }
 @media (max-width: 1240px) { .nav a { padding: 8px 10px; font-size: 14px; } .kepala-baris { gap: 12px; } .akun-nama { display: none; } }
-@media (max-width: 960px) { .nav a { padding: 8px 9px; font-size: 13.5px; } .kepala-baris { gap: 10px; } .merek-teks { display: none; } }
+@media (max-width: 1120px) { .merek-teks { display: none; } }
+@media (max-width: 1000px) { .nav a { font-size: 13.5px; } .kepala-baris { gap: 10px; } }
 @media (max-width: 860px) { .akun-nama { display: none; } .akun-tombol { padding: 0 4px; } }
 @media (max-width: 760px) {
   .nav { display: none; }
@@ -945,9 +946,11 @@ tr.pj-lewat td.pj-tgl { color: var(--bad); }
 .ps-tautan { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dlg-isi ol { margin: 6px 0 4px; padding-left: 20px; } .dlg-isi ol li { margin: 4px 0; }
 .nav-pendek { display: none; }
-@media (max-width: 1100px) { .nav .nav-panjang { display: none; } .nav .nav-pendek { display: inline; } }
-@media (max-width: 960px) { .nav a { padding: 8px 6px; } }
-@media (max-width: 840px) { .nav a { padding: 8px 4px; font-size: 13px; } .kepala-baris { gap: 8px; } }
+@media (max-width: 1180px) { .nav .nav-panjang { display: none; } .nav .nav-pendek { display: inline; } }
+@media (max-width: 1000px) { .nav a { padding: 8px 6px; } }
+@media (max-width: 900px) { .nav a { padding: 8px 4px; font-size: 13px; } .kepala-baris { gap: 8px; } }
+/* paling sempit (HP kecil dan tablet tegak): rapatkan supaya logo dan semua tombol tetap utuh */
+@media (max-width: 359px), (min-width: 761px) and (max-width: 840px) { .kepala .bungkus { padding-inline: 14px; } .nav { gap: 0; } .kepala-aksi { gap: 4px; } .kepala .tombol-ikon { width: 36px; height: 36px; } }
 @media (max-width: 760px) { .nav-hp a { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
 @media (max-width: 400px) { .nav-hp a { font-size: 9.5px; } }
 
