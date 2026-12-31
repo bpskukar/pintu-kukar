@@ -2576,7 +2576,8 @@
        butir "_rujukan" = berkas rujukan tingkat evaluasi.
      ================================================================= */
   var EV = { bukti: null, muat: false, galat: "", saring: "semua", q: "", tahun: 0, buka: {} };
-  var EV_VIDEO = "assets/video/satu-bukti.mp4", EV_POSTER = "assets/img/satu-bukti-video.jpg";
+  /* tutorial dua bagian: [judul, berkas video, gambar depan, lama putar] */
+  var EV_VIDEO = [["Satu Bukti", "assets/video/satu-bukti.mp4", "assets/img/satu-bukti-video.jpg", "1:38"], ["Jalur bukti", "assets/video/jalur-bukti.mp4", "assets/img/jalur-bukti-video.jpg", "1:56"]];
   var EV_URUT = ["zi", "pekppp", "ppid", "sakip"];
   var EV_STATUS = { belum: "Belum ada", folder: "Lewat folder", rinci: "Ada bukti" };
 
@@ -3376,8 +3377,19 @@
     var sl = slot.filter(function (s) { return s.i === (sy || ""); })[0];
     dialogBukti({ ev: ev, butir: kode, syarat: sy || "", nama: sl ? (c.b.syarat ? sl.nama : c.b.judul) : "Folder untuk seluruh butir", pakai: x, dok: dok });
   }
+  /* di halaman Jalur bukti, langsung mulai dari bagian kedua; bagian pertama yang selesai menyambung ke bagian kedua */
   function dialogVideoBukti() {
-    bukaDialog(kepalaDlg("Tutorial Satu Bukti", "1 menit 38 detik") + '<div class="dlg-isi"><video class="sb-video" src="' + EV_VIDEO + "?v=" + versiSitus() + '" poster="' + EV_POSTER + '" controls autoplay playsinline></video></div>');
+    var kini = rute.arg === "jalur" ? 1 : 0;
+    bukaDialog(kepalaDlg("Tutorial", "Dua bagian, total 3 menit 34 detik") + '<div class="dlg-isi"><div class="sb-tahun sb-bagian" role="group" aria-label="Bagian tutorial">' + EV_VIDEO.map(function (v, i) { return '<button type="button" data-bagian="' + i + '">' + (i + 1) + ". " + v[0] + " <span>" + v[3] + "</span></button>"; }).join("") + '</div><video class="sb-video" controls playsinline></video></div>');
+    var el = $(".sb-video", dlg);
+    function putar(i) {
+      kini = i; el.poster = EV_VIDEO[i][2]; el.src = EV_VIDEO[i][1] + "?v=" + versiSitus();
+      $$(".sb-bagian button", dlg).forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-bagian") === i)); });
+      var p = el.play(); if (p && p.catch) p.catch(function () {});
+    }
+    $(".sb-bagian", dlg).onclick = function (e) { var b = e.target.closest("[data-bagian]"); if (b) putar(+b.getAttribute("data-bagian")); };
+    el.onended = function () { if (kini === 0 && dlg.open) putar(1); };
+    putar(kini);
   }
 
   function renderMonevTim(id) {
