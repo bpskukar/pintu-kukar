@@ -27,6 +27,8 @@
   var OPS = { data: "assets/data/jalur-bukti.json", hash: "#/evaluasi/jalur" };
   var SB = null;   /* sambungan ke Satu Bukti: { siap(), tahun(), status(awalan, kode) -> {st, url}, pasang(idDokumen) } */
   var STN = { belum: "Belum ada bukti", folder: "Lewat folder", rinci: "Ada bukti" }, AWAL = { ZI: "zi", PEKPPP: "pekppp", PPID: "ppid", SAKIP: "sakip" };
+  /* kode yang ditampilkan sama persis dengan di Satu Bukti: kriteria SAKIP ditulis 1.b.3 */
+  function kd(k) { return String(k).replace(/^(\d)([abc])(\d)/, "$1.$2.$3").replace("-", "–"); }
   function kodeSB(sid) { var v = D.stasiun[sid]; return v.kode === "R5.LHKPN" ? ["R5.4", "R5.5"] : v.rincian ? v.rincian.map(function (r) { return r.kode; }) : v.kriteria && v.ev === "SAKIP" ? v.kriteria.map(function (k) { return k.no; }) : [v.kode]; }
   /* butir yang benar-benar tersambung di satu hubungan. s.beda = pengecualian per rincian atau per nomor bukti:
      null = tidak memakai dokumen ini, [tingkat, alasan] = tingkatnya lain dari hubungan induknya. */
@@ -38,7 +40,7 @@
   /* B2.1, B2.2, B2.3, B2.10 -> "B2.1–B2.3, B2.10" */
   function rentang(sid, list) {
     var ks = kodeSB(sid), o = [], a = null, z = null;
-    ks.concat("").forEach(function (k) { if (k && list.indexOf(k) >= 0) { if (!a) a = k; z = k; return; } if (a) { o.push(a === z ? a : a + "–" + z); a = null; } });
+    ks.concat("").forEach(function (k) { if (k && list.indexOf(k) >= 0) { if (!a) a = k; z = k; return; } if (a) { o.push(a === z ? kd(a) : kd(a) + "–" + kd(z)); a = null; } });
     return o.join(", ");
   }
   function statusSB(sid, kode) {
@@ -73,9 +75,9 @@
   function kodeTampil(sid) {
     var v = D.stasiun[sid], k = v.kode;
     if (v.ev === "ZI") return k === "R5.LHKPN" ? "R5.4 dan R5.5 (Reform)" : k + (k[0] === "R" ? " (Reform)" : " (Pemenuhan)");
-    if (v.ev === "SAKIP") return "Kriteria " + k.replace("-", "–");
+    if (v.ev === "SAKIP") return "Kriteria " + kd(k);
     if (v.ev === "PEKPPP") return "Indikator " + k;
-    return k.replace("-", "–") + (TABPPID[v.tab] ? " (" + TABPPID[v.tab] + ")" : "");
+    return kd(k) + (TABPPID[v.tab] ? " (" + TABPPID[v.tab] + ")" : "");
   }
   function judulButir(sid) {
     var v = D.stasiun[sid];
@@ -93,14 +95,14 @@
     if (v.ev === "PEKPPP" && v.bukti.length) return esc(v.bukti.join("; "));
     return "";
   }
-  function namaKunci(s, k) { var v = D.stasiun[s.st]; return kodeSB(s.st).length > 1 ? k : v.ev === "ZI" ? "bukti (" + ROM[k - 1] + ")" : "sub-bukti " + k; }
+  function namaKunci(s, k) { var v = D.stasiun[s.st]; return kodeSB(s.st).length > 1 ? kd(k) : v.ev === "ZI" ? "bukti (" + ROM[k - 1] + ")" : "sub-bukti " + k; }
   /* rincian mana saja yang tersambung, lalu bagian yang tingkatnya berbeda */
   function rinciStop(s) {
     var v = D.stasiun[s.st], ks = kodeSB(s.st), bd = s.beda || {}, h = "";
     if (ks.length > 1) {
       var pas = isiStop(s).filter(function (x) { return !bd[x.k]; }).map(function (x) { return x.k; }), teks = {};
       (v.rincian || v.kriteria || []).forEach(function (r) { teks[r.kode || r.no] = r.teks; });
-      if (pas.length) h += '<p class="jb-diminta"><span>Butirnya</span>' + (pas.length < 4 && v.rincian ? pas.map(function (k) { return "<b>" + esc(k) + "</b> " + esc(short(teks[k], 120)); }).join("<br>") : esc(rentang(s.st, pas)) + " (" + pas.length + " butir)") + "</p>";
+      if (pas.length) h += '<p class="jb-diminta"><span>Butirnya</span>' + (pas.length < 4 && v.rincian ? pas.map(function (k) { return "<b>" + esc(kd(k)) + "</b> " + esc(short(teks[k], 120)); }).join("<br>") : esc(rentang(s.st, pas)) + " (" + pas.length + " butir)") + "</p>";
     }
     var grup = {}, urut = [];
     Object.keys(bd).forEach(function (k) { if (!bd[k]) return; var a = bd[k].join("|"); if (!grup[a]) { grup[a] = { k: [], x: bd[k] }; urut.push(a); } grup[a].k.push(k); });
@@ -145,7 +147,7 @@
     Object.keys(SL).forEach(function (sid) { var set = {}; SL[sid].forEach(function (l) { if (J[l].stops.some(function (x) { return x.st === sid && x.tk !== "M"; })) J[l].ev.forEach(function (e) { set[e] = 1; }); }); SEV[sid] = Object.keys(set); });
     D.jalur.forEach(function (j) {
       j.cari = (j.nama + " " + j.label + " " + (j.alias || "") + " " + j.ket).toLowerCase();
-      j.cariButir = j.stops.map(function (s) { var v = D.stasiun[s.st]; return { st: s.st, t: (v.ev + " " + kodeSB(s.st).join(" ") + " " + v.kode + " " + kodeTampil(s.st) + " " + (v.ev === "ZI" ? (v.kode[0] === "R" ? "reform " : "pemenuhan ") + v.kode.slice(1) : v.ev === "SAKIP" ? v.kode.replace(/^(\d)([abc])/, "$1.$2.") : "") + " " + v.judul + " " + (v.bukti || []).join(" ")).toLowerCase() }; });
+      j.cariButir = j.stops.map(function (s) { var v = D.stasiun[s.st]; return { st: s.st, t: (v.ev + " " + kodeSB(s.st).join(" ") + " " + v.kode + " " + kodeTampil(s.st) + " " + (v.ev === "ZI" ? (v.kode[0] === "R" ? "reform " : "pemenuhan ") + v.kode.slice(1) : v.ev === "SAKIP" ? kodeSB(s.st).map(kd).join(" ") : "") + " " + v.judul + " " + (v.bukti || []).join(" ")).toLowerCase() }; });
     });
   }
   function ambil(versi, lanjut) {
@@ -261,7 +263,7 @@
       h += '<div class="jb-grup"><h3>' + esc(judulGrup[t] || t) + " <span>" + g.length + "</span></h3>";
       g.forEach(function (x) {
         var j = x.j, he = hitungEv(j); if (!pertama) pertama = j.id;
-        var cocokButir = x.c.butir.length ? '<span class="jb-cocok">Cocok: ' + x.c.butir.slice(0, 3).map(function (s) { return esc(D.stasiun[s].ev + " " + D.stasiun[s].kode); }).join(", ") + (x.c.butir.length > 3 ? " +" + (x.c.butir.length - 3) : "") + "</span>" : "";
+        var cocokButir = x.c.butir.length ? '<span class="jb-cocok">Cocok: ' + x.c.butir.slice(0, 3).map(function (s) { return esc(D.stasiun[s].ev + " " + kd(D.stasiun[s].kode)); }).join(", ") + (x.c.butir.length > 3 ? " +" + (x.c.butir.length - 3) : "") + "</span>" : "";
         h += '<button type="button" class="jb-dokitem" data-d="' + j.id + '"' + (S.dok === j.id ? ' aria-current="true"' : "") + '><span class="jb-dokitem-nama">' + esc(j.nama) + "</span>" +
           '<span class="jb-dokitem-meta">' + EVS.filter(function (e) { return he[e]; }).map(function (e) { return pilEv(e, he[e]); }).join("") + "</span>" + cocokButir + "</button>";
       });
@@ -276,11 +278,11 @@
   /* butir yang dicari ada di instrumen, tetapi dokumennya memang tidak dipakai di butir lain */
   function butirSendiri() {
     var q = S.cari.replace(/^(zi|pekppp|ppid|sakip)\s+/, ""), hasil = [];
-    (window.PINTU_EVALUASI || []).forEach(function (e) { (e.kelompok || []).forEach(function (k) { k.butir.forEach(function (b) { var c = b.kode.toLowerCase(); if (c === q || c.replace(/^[pr]/, "") === q || (q.length > 3 && (b.judul + " " + (b.syarat || []).join(" ")).toLowerCase().indexOf(q) >= 0)) hasil.push([e, b]); }); }); });
+    (window.PINTU_EVALUASI || []).forEach(function (e) { (e.kelompok || []).forEach(function (k) { k.butir.forEach(function (b) { var c = b.kode.toLowerCase(); if (c === q || kd(c) === q || c.replace(/^[pr]/, "") === q || (q.length > 3 && (b.judul + " " + (b.syarat || []).join(" ")).toLowerCase().indexOf(q) >= 0)) hasil.push([e, b]); }); }); });
     if (!hasil.length) return "";
     return '<p class="jb-jumlah">Tidak ada dokumen bersama untuk pencarian ini. ' + 'Butir ini berdiri sendiri, jadi buktinya dipasang langsung di Satu Bukti:</p><div class="jb-daftar-dok">' + hasil.slice(0, 6).map(function (x) {
       var st = SB && SB.siap() ? SB.status(x[0].id.slice(0, -4), x[1].kode) : null, u = st ? st.url : "#/evaluasi";
-      return '<a class="jb-dokitem" href="' + u + '"><span class="jb-dokitem-nama">' + esc(x[0].singkat + " " + x[1].kode) + '</span><span class="jb-alasan">' + esc(short(x[1].judul, 130)) + "</span></a>";
+      return '<a class="jb-dokitem" href="' + u + '"><span class="jb-dokitem-nama">' + esc(x[0].singkat + " " + kd(x[1].kode)) + '</span><span class="jb-alasan">' + esc(short(x[1].judul, 130)) + "</span></a>";
     }).join("") + "</div>";
   }
   function bukaDok(id, ubahHash) {
@@ -366,7 +368,7 @@
   function urutKode(a, b) { return D.stasiun[a].kode.localeCompare(D.stasiun[b].kode, "id", { numeric: true }); }
   function ringkasLain(sid) {
     var g = koneksiLain(sid);
-    return EVS.filter(function (e) { return g[e]; }).map(function (e) { return e + " " + Object.keys(g[e]).sort(urutKode).map(function (s) { return D.stasiun[s].kode.replace("-", "–"); }).join(", "); }).join(" · ");
+    return EVS.filter(function (e) { return g[e]; }).map(function (e) { return e + " " + Object.keys(g[e]).sort(urutKode).map(function (s) { return kd(D.stasiun[s].kode); }).join(", "); }).join(" · ");
   }
   function kotakKoneksi(sid) {
     var g = koneksiLain(sid), evs = EVS.filter(function (e) { return g[e]; });
@@ -389,7 +391,7 @@
       '<p class="jb-tema"><span class="jb-zona-tag" style="--c:' + EVC[v.ev] + '">' + v.ev + "</span> " + esc(v.kel) + "</p><h2>" + esc(kodeTampil(sid)) + '</h2><p class="jb-ket">' + esc(judulButir(sid)) + "</p>";
     if (v.ev === "ZI") h += '<div class="jb-kotak"><h3>Bukti yang diminta LKE</h3>' + v.bukti.map(function (b, i) { return "<p>(" + ROM[i] + ") " + esc(b) + "</p>"; }).join("") + "</div>";
     if (v.ev === "PEKPPP" && v.bukti.length) h += '<div class="jb-kotak"><h3>Sub-bukti</h3>' + v.bukti.map(function (b, i) { return "<p>" + (i + 1) + ". " + esc(b) + "</p>"; }).join("") + "</div>";
-    if (v.ev === "SAKIP") h += '<div class="jb-kotak"><h3>Kriteria</h3>' + v.kriteria.map(function (k) { return "<p><b>" + esc(k.no) + "</b> " + esc(k.teks) + '<br><span class="jb-redup">Data dukung: ' + esc(k.dd) + "</span></p>"; }).join("") + "</div>";
+    if (v.ev === "SAKIP") h += '<div class="jb-kotak"><h3>Kriteria</h3>' + v.kriteria.map(function (k) { return "<p><b>" + esc(kd(k.no)) + "</b> " + esc(k.teks) + '<br><span class="jb-redup">Data dukung: ' + esc(k.dd) + "</span></p>"; }).join("") + "</div>";
     if (v.ev === "PPID" && v.rincian) h += '<div class="jb-kotak"><h3>Rincian</h3>' + v.rincian.map(function (r) { return "<p><b>" + esc(r.kode) + "</b> " + esc(r.teks) + "</p>"; }).join("") + "</div>";
     if (v.ev === "PPID" && v.link && v.link.length) h += '<div class="jb-kotak"><h3>Tautan di isian Kukar</h3>' + v.link.slice(0, 6).map(function (l) { return '<p class="jb-pecah"><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\//, "")) + "</a></p>"; }).join("") + "</div>";
     if (chipSB(sid)) h += '<p class="jb-pasang">' + chipSB(sid) + "</p>";
@@ -439,9 +441,10 @@
     Object.keys(V.stasiun).forEach(function (sid) {
       var s = V.stasiun[sid];
       out.push('<circle class="st" cx="' + s.x + '" cy="' + s.y + '" r="' + s.r + '" data-s="' + esc(sid) + '"/>');
-      out.push('<text class="lbl" x="' + s.lx + '" y="' + s.ly + '" data-s="' + esc(sid) + '">' + esc(s.t) + "</text>");
+      var lx = s.lx - (s.lp.indexOf("W") >= 0 ? (tw(kd(s.t)) - tw(s.t)) * 1.14 : 0);
+      out.push('<text class="lbl" x="' + lx + '" y="' + s.ly + '" data-s="' + esc(sid) + '">' + esc(kd(s.t)) + "</text>");
       var oth = (SEV[sid] || []).filter(function (e) { return e !== S.view; });
-      var x = s.lx + tw(s.t) * 1.14 + 4, y = s.ly - 10;
+      var x = lx + tw(kd(s.t)) * 1.14 + 4, y = s.ly - 10;
       oth.forEach(function (e) { out.push('<g class="tr" data-s="' + esc(sid) + '"><rect class="g' + e + '" x="' + x + '" y="' + y + '" width="11" height="11" rx="2"/><text x="' + (x + 5.5) + '" y="' + (y + 8.6) + '" class="ink-putih" font-size="8.5" font-weight="700" text-anchor="middle">' + EVH[e] + "</text></g>"); x += 13; });
     });
     out.push("</g>");
@@ -553,7 +556,7 @@
     Object.keys(D.stasiun).forEach(function (sid) {
       var s = D.stasiun[sid];
       if (v !== "LINTAS" && (s.ev !== v || !D.peta[v].stasiun[sid])) return;
-      if ((kodeSB(sid).join(" ") + " " + s.kode + " " + s.judul + " " + (s.bukti || []).join(" ")).toLowerCase().indexOf(S.q) >= 0) out.push({ t: "s", id: sid });
+      if ((kodeSB(sid).join(" ") + " " + kodeSB(sid).map(kd).join(" ") + " " + s.kode + " " + s.judul + " " + (s.bukti || []).join(" ")).toLowerCase().indexOf(S.q) >= 0) out.push({ t: "s", id: sid });
     });
     return out;
   }
@@ -608,7 +611,7 @@
         var p = r.per[cols[i]];
         o.push('<circle class="sst s' + cols[i] + '" cx="' + cx(i) + '" cy="' + yy + '" r="11"/><text class="ink" x="' + cx(i) + '" y="' + (yy + 4.3) + '" font-size="12" font-weight="700" text-anchor="middle">' + (p.n || "?") + "</text>");
         if (!narrow && CWd > 150) {
-          var codes = p.st.map(function (sid) { var x = j.stops.filter(function (s) { return s.st === sid; })[0]; return x.beda && kodeSB(sid).length > 1 ? rentang(sid, isiStop(x).filter(function (y) { return !p.n || y.tk !== "M"; }).map(function (y) { return y.k; })) : D.stasiun[sid].kode.replace("-", "–"); });
+          var codes = p.st.map(function (sid) { var x = j.stops.filter(function (s) { return s.st === sid; })[0]; return x.beda && kodeSB(sid).length > 1 ? rentang(sid, isiStop(x).filter(function (y) { return !p.n || y.tk !== "M"; }).map(function (y) { return y.k; })) : kd(D.stasiun[sid].kode); });
           var txt = codes.slice(0, 3).join(" · ") + (codes.length > 3 ? " +" + (codes.length - 3) : "");
           o.push('<text class="ink-redup" x="' + (cx(i) + 13) + '" y="' + (yy + 17) + '" font-size="10.5">' + esc(short(txt, Math.floor(Math.min(CWd - 30, W - cx(i) - 30) / 5))) + "</text>");
         }
@@ -687,9 +690,9 @@
   }
   function kodePendek(sid) {
     var v = D.stasiun[sid];
-    if (v.ev === "SAKIP") return "Kriteria " + v.kode.replace("-", "–");
+    if (v.ev === "SAKIP") return "Kriteria " + kd(v.kode);
     if (v.ev === "PEKPPP") return "Indikator " + v.kode;
-    return v.kode === "R5.LHKPN" ? "R5.4 dan R5.5" : v.kode.replace("-", "–");
+    return v.kode === "R5.LHKPN" ? "R5.4 dan R5.5" : kd(v.kode);
   }
   function teksMinta(s) {
     var v = D.stasiun[s.st];
@@ -764,7 +767,7 @@
     Object.keys(D.stasiun).forEach(function (sid) {
       var s = D.stasiun[sid], k = distrikDari(sid);
       if (!K.stasiun[k] || !(SL[sid] || []).some(function (l) { return J[l].lintas; })) return;
-      if ((s.ev + " " + kodeSB(sid).join(" ") + " " + s.kode + " " + kodeTampil(sid) + " " + s.judul).toLowerCase().indexOf(S.q) >= 0) st[k] = 1;
+      if ((s.ev + " " + kodeSB(sid).join(" ") + " " + kodeSB(sid).map(kd).join(" ") + " " + s.kode + " " + kodeTampil(sid) + " " + s.judul).toLowerCase().indexOf(S.q) >= 0) st[k] = 1;
     });
     return { dok: dok, st: st };
   }
