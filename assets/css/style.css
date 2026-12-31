@@ -724,7 +724,7 @@ tr.kg-lewat td { background: color-mix(in srgb, var(--bad) 5%, transparent); }
 /* ---- Satu Bukti ---- */
 body { --sb-rinci: var(--ok); --sb-folder: #6FA3DB; }
 .isi-halaman.sb { display: block; }
-.ev-zi { --sb-c: #1C5AA3; } .ev-pekppp { --sb-c: #0F7B6C; } .ev-ppid { --sb-c: #8A4FBF; } .ev-sakip { --sb-c: #C2570C; }
+.ev-zi { --sb-c: var(--jb-zi, #1D4ED8); } .ev-pekppp { --sb-c: var(--jb-pk, #8B5A2B); } .ev-ppid { --sb-c: var(--jb-dd, #7C3AED); } .ev-sakip { --sb-c: var(--jb-sk, #475569); }
 .sb-atas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .sb-aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .sb-tahun { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-3); }
@@ -747,7 +747,7 @@ body { --sb-rinci: var(--ok); --sb-folder: #6FA3DB; }
 .sb-kartu { display: flex; flex-direction: column; gap: 7px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); transition: border-color .12s, transform .12s; }
 .sb-kartu:hover { border-color: var(--sb-c); transform: translateY(-2px); }
 .sb-kartu-atas { display: flex; align-items: center; justify-content: space-between; }
-.sb-tag { padding: 3px 10px; border-radius: 7px; background: var(--sb-c); color: #fff; font: 700 12.5px var(--f-body); letter-spacing: .02em; }
+.sb-tag { padding: 3px 10px; border-radius: 7px; background: var(--sb-c); color: var(--jb-kt, #fff); font: 700 12.5px var(--f-body); letter-spacing: .02em; }
 .sb-persen { font: 800 23px var(--f-display); font-variant-numeric: tabular-nums; }
 .sb-kartu-nama { font: 700 15px/1.3 var(--f-display); min-height: 2.6em; }
 .sb-kartu small { color: var(--muted); font-size: 12.5px; }
@@ -1180,3 +1180,4 @@ a.dls-bahan:hover { border-color: var(--brand-2); }
 .dls-st td.dls-pendek { white-space: nowrap; }
 .dls-st .dls-no-kol { width: 2.5rem; color: var(--muted, #667); }
 @media (max-width: 600px) { .dls-st th.dls-judul, .dls-st td.dls-judul { min-width: 13rem; } }
+@media (max-width: 420px) { .st-tab { gap: 6px; } .st-tab a, .st-tab button { padding-left: 10px; padding-right: 11px; font-size: 13.5px; gap: 5px; } }

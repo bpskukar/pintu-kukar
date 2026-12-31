@@ -18,7 +18,7 @@
 .jb-arti { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; color: var(--muted); }
 .jb-arti span { display: inline-flex; align-items: center; gap: 7px; }
 .jb-arti i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
-.jb-arti b { color: var(--ink); font-weight: 600; }
+.jb-arti b { color: var(--ink); font-weight: 600; white-space: nowrap; }
 
 /* ---------- daftar dokumen ---------- */
 .jb-dok { display: grid; gap: 12px; }
@@ -81,6 +81,10 @@
 .jb-halte-judul { margin: 0; font-size: 14.5px; color: var(--ink); line-height: 1.45; }
 .jb-diminta { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); background: var(--surface-2); border-radius: 10px; padding: 8px 11px; line-height: 1.45; }
 .jb-diminta span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.jb-beda { display: block; margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--line-strong); font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.jb-beda b { color: var(--ink); }
+a.jb-dokitem { text-decoration: none; }
+.jb-dokitem .jb-diminta { display: block; font-size: 13px; padding: 6px 9px; }
 .jb-alasan { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 .jb-bukti { font-size: 12.5px; color: var(--ink-2); background: var(--surface-3); border-radius: 6px; padding: 2px 8px; display: inline-block; margin-top: 2px; justify-self: start; }
 .jb-kotak { margin-top: 14px; background: var(--surface-2); border-radius: 12px; padding: 4px 14px 8px; font-size: 14px; color: var(--ink-2); }
@@ -127,7 +131,9 @@
 .jb-strip { height: clamp(480px, 72vh, 800px); overflow: auto; position: relative; }
 .jb-strip-kepala { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); display: grid; }
 .jb-strip-kepala div { font: 700 15px var(--jb-f); padding: 10px 4px 8px; display: flex; gap: 6px; justify-content: center; align-items: center; }
-.jb-legenda { position: absolute; left: 10px; bottom: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; display: grid; gap: 4px; pointer-events: none; max-width: calc(100% - 20px); color: var(--ink-2); }
+.jb-legenda { border-top: 1px solid var(--line); padding: 9px 14px; font-size: 12.5px; display: grid; gap: 5px; color: var(--ink-2); background: var(--surface); }
+.jb-key { display: inline-flex; align-items: center; gap: 6px; } .jb-key svg { flex: none; }
+.jb-key > i:not(.jb-sw) { width: 18px; height: 5px; border-radius: 3px; flex: none; }
 .jb-baris { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .jb-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.35; padding: 6px 9px; border-radius: 8px; max-width: 300px; z-index: 5; }
 .jb-panel { background: var(--surface-2); border-radius: var(--r-lg); padding: 14px 16px; max-height: calc(clamp(480px, 72vh, 800px) + 2px); overflow: auto; font-size: 14.5px; color: var(--ink); }
@@ -258,3 +264,16 @@
 .jb-sb:hover { text-decoration: underline; }
 .jb-sb.rinci { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .jb-sb.folder { background: color-mix(in srgb, #3F7FC4 16%, transparent); color: var(--brand-2); }
+/* HP: kepala lebih pendek supaya isinya langsung terlihat */
+@media (max-width: 600px) {
+  .jb-lede { font-size: 14.5px; }
+  .jb-arti { flex-direction: column; gap: 4px; font-size: 13px; }
+  .jb-arti span { display: block; padding-left: 19px; position: relative; }
+  .jb-arti i { position: absolute; left: 0; top: 4px; }
+  .jb-saring { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+  .jb-saring button { flex: 1 0 auto; padding: 7px 8px; justify-content: center; font-size: 13px; gap: 5px; }
+  .jb-tabs { gap: 0; } .jb-tabs button { flex: 1 0 auto; justify-content: center; padding: 8px 7px 6px; font-size: 15px; gap: 5px; }
+  .jb-lbr, .jb-lebar .kepala-sub { display: none; }
+  .jb-strip-kepala div { font-size: 12.5px; padding: 9px 1px 7px; } .jb-strip-kepala .jb-evdot { display: none; }
+  .jb-tools .jb-chip { flex: 1 0 auto; justify-content: center; }
+}
