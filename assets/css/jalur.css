@@ -251,3 +251,10 @@
 .jb .rtl tspan + tspan + tspan { display: inline; }
 .jb .far .rtl tspan + tspan + tspan { display: inline; }
 .jb .rt-ada { fill: var(--jb-y); font-weight: 600; }
+
+/* sambungan ke Satu Bukti */
+.jb-pasang { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 16px; font-size: 14px; }
+.jb-sb { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font: 600 12px var(--f-body); text-decoration: none; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.jb-sb:hover { text-decoration: underline; }
+.jb-sb.rinci { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.jb-sb.folder { background: color-mix(in srgb, #3F7FC4 16%, transparent); color: var(--brand-2); }
