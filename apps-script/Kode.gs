@@ -31,7 +31,7 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20261231e';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20261231l';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
 var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
@@ -183,6 +183,8 @@ function doPost(e) {
       case 'buktiPaket': return json_(denganKunci_(function () { return buktiPaket_(u, b); }));
       case 'buktiHapus': return json_(denganKunci_(function () { return buktiHapus_(u, b); }));
       /* Surat tugas: folder bulanan tempat TU mengunggah */
+      /* game Adu Jurus: mempertemukan dua pemain lewat kode room */
+      case 'duelBuat': case 'duelMasuk': case 'duelJawab': case 'duelCek': return json_(duel_(u, b));
       case 'suratTugas': return json_(suratTugasData_(!!b.segar && peranCukup_(u, 'pengelola')));
       case 'suratTugasSumber': return json_(denganKunci_(function () { return suratTugasSumber_(u, b); }));
       case 'pencairan': return json_(pencairanData_(!!b.segar && peranCukup_(u, 'pengelola')));
@@ -223,6 +225,31 @@ function statusPublik_() {
   var adaAkun = false;
   if (dbAda) { try { adaAkun = baca_('Akun').some(function (a) { return a.aktif; }); } catch (e) { adaAkun = false; } }
   return { ok: true, aplikasi: NAMA_APLIKASI, versi: VERSI, rilis: RILIS, terpasang: dbAda, adaAkun: adaAkun };
+}
+
+/* =====================================================================
+   ROOM ADU JURUS (game)
+   Hanya menitipkan data sambungan dua perangkat selama 10 menit di cache.
+   Isi permainannya mengalir langsung antarperangkat, tidak lewat sini.
+   ===================================================================== */
+function duel_(u, b) {
+  var c = CacheService.getScriptCache(), umur = 600, sdp = String(b.s || '');
+  if ((b.aksi === 'duelBuat' || b.aksi === 'duelJawab') && (!/^v=0/.test(sdp) || sdp.length > 20000)) throw new Error('Data sambungan tidak lengkap. Coba lagi.');
+  if (b.aksi === 'duelBuat') {
+    var huruf = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', kode = '';
+    for (var n = 0; n < 20; n++) { kode = ''; for (var i = 0; i < 4; i++) kode += huruf.charAt(Math.floor(Math.random() * huruf.length)); if (!c.get('duel:' + kode)) break; }
+    c.put('duel:' + kode, JSON.stringify({ o: u.id, nama: u.nama, s: sdp }), umur);
+    return { ok: true, kode: kode };
+  }
+  kode = String(b.kode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  var r = c.get('duel:' + kode);
+  if (!r) throw new Error('Room ' + kode + ' tidak ditemukan atau sudah ditutup. Cek lagi kodenya.');
+  r = JSON.parse(r);
+  if (b.aksi === 'duelMasuk') { if (c.get('duelj:' + kode)) throw new Error('Room ' + kode + ' sudah terisi.'); return { ok: true, nama: r.nama, s: r.s }; }
+  if (b.aksi === 'duelJawab') { if (c.get('duelj:' + kode)) throw new Error('Room ' + kode + ' sudah terisi.'); c.put('duelj:' + kode, JSON.stringify({ nama: u.nama, s: sdp }), umur); return { ok: true }; }
+  if (r.o !== u.id) throw new Error('Room ini dibuat akun lain.');
+  var j = c.get('duelj:' + kode);
+  return j ? { ok: true, nama: JSON.parse(j).nama, s: JSON.parse(j).s } : { ok: true };
 }
 
 /* =====================================================================
@@ -1339,7 +1366,7 @@ function pjNamaCocok_(tab, nama) {
   var a = pjKataNama_(tab), b = pjKataNama_(nama);
   if (!a.length || !b.length) return false;
   if (a[0] === b[0]) return true;
-  return a[0].length === 1 && b[0].charAt(0) === a[0] && a.length > 1 && b.length > 1 && a[1] === b[1];   /* "M Zubair" = "Muhammad Zubair" */
+  return a[0].length === 1 && b[0].charAt(0) === a[0] && a.length > 1 && b.length > 1 && a[1] === b[1];   /* "M Fulan" = "Muhammad Fulan" */
 }
 
 function pjOlah_(lembar) {

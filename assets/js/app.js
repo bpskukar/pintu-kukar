@@ -1274,6 +1274,12 @@
     return { versi: versiSitus(), saya: { id: S.saya.id, nama: S.saya.nama, peran: S.saya.peran }, peranMin: peranMin, esc: esc, ic: ic, angka: angka, toast: toast, PC: PC,
       item: function () { return mesin.item; }, jalur: function (n) { return mesin.jalur(n); }, label: function (id) { return S.label[id] || null; },
       kategori: function () { return S.kategori; }, memuat: function () { return !!S.muatIndeks; }, segarkan: function () { return muatData(true); },
+      /* nama pegawai untuk Adu Jurus: dari rekap perjadin dan daftar pengambil barang, hanya sesudah masuk */
+      pegawai: function () {
+        var ambil = function (aksi, simpan) { return simpan ? Promise.resolve(simpan) : panggil(aksi).catch(function () { return {}; }); };
+        return Promise.all([ambil("pencairan", PJ.data), ambil("persediaan", PS.data)]).then(function (r) { return ((r[0].pegawai || []).map(function (p) { return p.nama; })).concat(r[1].pegawai || []); });
+      },
+      duel: function (aksi, d) { return /^duel(Buat|Masuk|Jawab|Cek)$/.test(aksi) ? panggil(aksi, d) : Promise.reject(new Error("Aksi tidak dikenal.")); },
       simpanLabel: function (d) { return panggil("simpanLabel", d).then(function (res) { terapkanData(res); return res; }); } };
   }
   function renderMain() {
