@@ -930,6 +930,7 @@
   }
   function tutupDialog() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
   dlg.addEventListener("click", function (e) { if (e.target === dlg) tutupDialog(); });
+  dlg.addEventListener("close", function () { var v = dlg.querySelector("video"); if (v) v.pause(); });
   function kepalaDlg(judul, sub) {
     return '<div class="dlg-kepala"><div><h2>' + esc(judul) + "</h2>" + (sub ? "<p>" + sub + "</p>" : "") + '</div><button class="ikon-kecil" type="button" data-aksi="tutup" aria-label="Tutup">' + ic("x") + "</button></div>";
   }
@@ -2575,7 +2576,7 @@
        butir "_rujukan" = berkas rujukan tingkat evaluasi.
      ================================================================= */
   var EV = { bukti: null, muat: false, galat: "", saring: "semua", q: "", tahun: 0, buka: {} };
-  var EV_VIDEO = "";   /* diisi setelah video tutorial terbit */
+  var EV_VIDEO = "assets/video/satu-bukti.mp4", EV_POSTER = "assets/img/satu-bukti-video.jpg";
   var EV_URUT = ["zi", "pekppp", "ppid", "sakip"];
   var EV_STATUS = { belum: "Belum ada", folder: "Lewat folder", rinci: "Ada bukti" };
 
@@ -3168,7 +3169,7 @@
     return { berkas: x.berkas, jenis: x.jenis, judul: x.judul, url: evUrl(x), ket: pakai.length ? "Sudah dipakai di " + evNama(pakai[0].evaluasi, pakai[0].butir) + (pakai.length > 1 ? " +" + (pakai.length - 1) : "") : "" };
   }
   function evCalonDrive(it) {
-    return { berkas: it[8] || it[0], jenis: it[2] === "f" ? "folder" : "berkas", judul: String(it[1]).replace(/\.(pdf|docx?|xlsx?|pptx?)$/i, ""), url: PC.urlDrive(it), ket: mesin.jalur(it[3]).slice(-2).map(function (x) { return x[1]; }).join(" › ") };
+    return { berkas: it[8] || it[0], jenis: it[2] === "f" ? "folder" : "berkas", judul: String(it[1]).replace(/\.(pdf|docx?|xlsx?|pptx?|png|jpe?g)$/i, ""), url: PC.urlDrive(it), ket: mesin.jalur(it[3]).slice(-2).map(function (x) { return x[1]; }).join(" › ") };
   }
   function evBerkasAda(peta) {
     if (peta.ada) return peta.ada;
@@ -3374,7 +3375,7 @@
     dialogBukti({ ev: ev, butir: kode, syarat: sy || "", nama: sl ? (c.b.syarat ? sl.nama : c.b.judul) : "Folder untuk seluruh butir", pakai: x, dok: dok });
   }
   function dialogVideoBukti() {
-    bukaDialog(kepalaDlg("Tutorial Satu Bukti", "") + '<div class="dlg-isi"><video class="sb-video" src="' + EV_VIDEO + "?v=" + versiSitus() + '" controls autoplay playsinline></video></div>', true);
+    bukaDialog(kepalaDlg("Tutorial Satu Bukti", "1 menit 38 detik") + '<div class="dlg-isi"><video class="sb-video" src="' + EV_VIDEO + "?v=" + versiSitus() + '" poster="' + EV_POSTER + '" controls autoplay playsinline></video></div>');
   }
 
   function renderMonevTim(id) {
