@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var DAFTAR = [
-    { id: "bola", judul: "Liga Statistik", ket: "Sepak bola 11 lawan 11 antartim kerja BPS Kukar, pemainnya sesuai SK Tim Kerja 2026. Pilih mode original atau pakai jurus statistik. Lawan komputer, turnamen, berdua di satu laptop, atau online lewat kode room.", lama: "4\u201310 menit", jenis: "Sepak bola 3D", warna: "#1F7A3D", tiga: true, rekor: "{n} kemenangan", bagian: ["laga-data", "bola-data", "laga-stat", "bola-mesin", "bola-orang", "bola-stadion", "bola-tampil"] },
+    { id: "bola", judul: "Liga Statistik", ket: "Sepak bola 11 lawan 11 antartim kerja BPS Kukar, pemainnya sesuai SK Tim Kerja 2026. Pilih mode original atau pakai jurus statistik. Lawan komputer, turnamen, berdua di satu laptop, atau online lewat kode room.", lama: "4\u201310 menit", jenis: "Sepak bola 3D", warna: "#1F7A3D", tiga: true, rekor: "{n} kemenangan", bagian: ["laga-data", "bola-data", "laga-stat", "bola-mesin", "bola-orang", "bola-stadion", "bola-tampil", "bola-suara"] },
     { id: "laga", judul: "Adu Jurus", ket: "Duel satu lawan satu antarpegawai dengan jurus statistik, dari kurva normal sampai random forest. Lawan komputer, berdua di satu laptop, atau buat room dan bagikan kodenya untuk main online.", lama: "2\u20133 menit", jenis: "Duel 1 lawan 1", warna: "#B4531A", tiga: true, rekor: "{n} kemenangan", bagian: ["laga-data", "laga-orang", "laga-mesin", "laga-efek", "laga-stat", "laga-adegan", "laga-pasca", "laga-tampil"] },
     { id: "jelajah", judul: "Jelajah Kukar", ket: "Naik motor santai keliling Kukar sesuai peta aslinya. Singgah di Mahakam, museum, jembatan, danau, sampai Tabang, dan kumpulkan cap paspornya.", lama: "sesukamu", jenis: "Jalan-jalan 3D", warna: "#1E7F4F", tiga: true, rekor: "{n} tempat dikunjungi", bagian: ["jelajah-data", "jelajah-dunia", "jelajah-landmark", "jelajah-antar"] },
     { id: "touring", judul: "Touring Kukar", ket: "Naik motor menyusuri Mahakam, kebun sawit, dan perbukitan. Ambil kuesioner, hindari truk dan lubang.", lama: "2\u20135 menit", jenis: "Balap 3D", warna: "#C2410C", tiga: true },
@@ -27,7 +27,7 @@
   function ambil(id, k, bawaan) { try { var v = localStorage.getItem(kunci(id, k)); return v == null ? bawaan : JSON.parse(v); } catch (e) { return bawaan; } }
   function simpan(id, k, v) { try { localStorage.setItem(kunci(id, k), JSON.stringify(v)); } catch (e) {} }
 
-  /* ---------------- suara buatan (tanpa berkas audio) ---------------- */
+  /* ---------------- suara buatan (tanpa berkas audio; Liga Statistik punya rekaman sendiri di bola-suara.js) ---------------- */
   var Bunyi = {
     ctx: null, keluar: null, bisu: false,
     siap: function () {
