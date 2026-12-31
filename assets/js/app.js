@@ -2578,6 +2578,7 @@
   var EV = { bukti: null, muat: false, galat: "", saring: "semua", q: "", tahun: 0, buka: {} };
   /* tutorial dua bagian: [judul, berkas video, gambar depan, lama putar] */
   var EV_VIDEO = [["Satu Bukti", "assets/video/satu-bukti.mp4", "assets/img/satu-bukti-video.jpg", "1:38"], ["Jalur bukti", "assets/video/jalur-bukti.mp4", "assets/img/jalur-bukti-video.jpg", "1:56"]];
+  var EV_PDF = "assets/panduan/Panduan_Satu_Bukti_dan_Jalur_Bukti.pdf";
   var EV_URUT = ["zi", "pekppp", "ppid", "sakip"];
   var EV_STATUS = { belum: "Belum ada", folder: "Lewat folder", rinci: "Ada bukti" };
 
@@ -3380,7 +3381,7 @@
   /* di halaman Jalur bukti, langsung mulai dari bagian kedua; bagian pertama yang selesai menyambung ke bagian kedua */
   function dialogVideoBukti() {
     var kini = rute.arg === "jalur" ? 1 : 0;
-    bukaDialog(kepalaDlg("Tutorial", "Dua bagian, total 3 menit 34 detik") + '<div class="dlg-isi"><div class="sb-tahun sb-bagian" role="group" aria-label="Bagian tutorial">' + EV_VIDEO.map(function (v, i) { return '<button type="button" data-bagian="' + i + '">' + (i + 1) + ". " + v[0] + " <span>" + v[3] + "</span></button>"; }).join("") + '</div><video class="sb-video" controls playsinline></video></div>');
+    bukaDialog(kepalaDlg("Tutorial", "Dua bagian, total 3 menit 34 detik") + '<div class="dlg-isi"><div class="sb-tahun sb-bagian" role="group" aria-label="Bagian tutorial">' + EV_VIDEO.map(function (v, i) { return '<button type="button" data-bagian="' + i + '">' + (i + 1) + ". " + v[0] + " <span>" + v[3] + "</span></button>"; }).join("") + '</div><video class="sb-video" controls playsinline></video><p class="sb-pdf"><a class="tombol hantu" href="' + EV_PDF + "?v=" + versiSitus() + '" target="_blank" rel="noopener">' + ic("file") + "Buka panduan PDF, 40 halaman</a></p></div>");
     var el = $(".sb-video", dlg);
     function putar(i) {
       kini = i; el.poster = EV_VIDEO[i][2]; el.src = EV_VIDEO[i][1] + "?v=" + versiSitus();
