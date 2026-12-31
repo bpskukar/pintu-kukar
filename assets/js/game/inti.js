@@ -150,7 +150,8 @@
     pada(p.querySelector('[data-g="jeda"]'), "click", function () { if (S.jeda) { tutupPanel(); lanjut(); } else jeda(); });
     /* sesudah diklik, fokus kembali ke panggung supaya Spasi dan Enter tidak menekan tombol itu lagi */
     pada(p.querySelector(".gm-bar"), "click", function (e) { if (e.detail && !S.panel && !S.mati) p.focus({ preventScroll: true }); });
-    pada(document, "visibilitychange", function () { if (document.hidden) jeda(); });
+    /* game boleh menolak jeda otomatis, mis. saat masih di menu atau menunggu lawan */
+    pada(document, "visibilitychange", function () { if (document.hidden && !(S.kendali && S.kendali.santai && S.kendali.santai())) jeda(); });
     pada(window, "keydown", function (e) {
       if (e.key === "Tab" && S.panel) { /* fokus berputar di panel dan bar atas saja */
         var f = Array.prototype.filter.call(p.querySelectorAll(".gm-bar a, .gm-bar button, .gm-tutup a, .gm-tutup button, .gm-tutup input, .gm-tutup select"), function (x) { return !x.disabled && x.getClientRects().length; }), n = f.indexOf(document.activeElement);

@@ -31,7 +31,7 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20261231l';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20261231m';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
 var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
@@ -239,15 +239,17 @@ function duel_(u, b) {
     var huruf = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', kode = '';
     for (var n = 0; n < 20; n++) { kode = ''; for (var i = 0; i < 4; i++) kode += huruf.charAt(Math.floor(Math.random() * huruf.length)); if (!c.get('duel:' + kode)) break; }
     c.put('duel:' + kode, JSON.stringify({ o: u.id, nama: u.nama, s: sdp }), umur);
+    c.put('duelh:' + kode, String(Date.now()), umur);   /* kapan pembuat room terakhir terlihat */
     return { ok: true, kode: kode };
   }
   kode = String(b.kode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   var r = c.get('duel:' + kode);
   if (!r) throw new Error('Room ' + kode + ' tidak ditemukan atau sudah ditutup. Cek lagi kodenya.');
   r = JSON.parse(r);
-  if (b.aksi === 'duelMasuk') { if (c.get('duelj:' + kode)) throw new Error('Room ' + kode + ' sudah terisi.'); return { ok: true, nama: r.nama, s: r.s }; }
+  if (b.aksi === 'duelMasuk') { if (c.get('duelj:' + kode)) throw new Error('Room ' + kode + ' sudah terisi.'); return { ok: true, nama: r.nama, s: r.s, sepi: Date.now() - (+c.get('duelh:' + kode) || 0) > 12000 }; }
   if (b.aksi === 'duelJawab') { if (c.get('duelj:' + kode)) throw new Error('Room ' + kode + ' sudah terisi.'); c.put('duelj:' + kode, JSON.stringify({ nama: u.nama, s: sdp }), umur); return { ok: true }; }
   if (r.o !== u.id) throw new Error('Room ini dibuat akun lain.');
+  c.put('duelh:' + kode, String(Date.now()), umur);
   var j = c.get('duelj:' + kode);
   return j ? { ok: true, nama: JSON.parse(j).nama, s: JSON.parse(j).s } : { ok: true };
 }
