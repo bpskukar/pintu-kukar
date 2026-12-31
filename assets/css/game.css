@@ -1,17 +1,15 @@
 /* PINTU Kukar — halaman Main dan panggung game */
 .gm-rak { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .gm-kartu { display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-/* layar lebar: game pertama tampil lebar di atas, empat lainnya sejajar di bawahnya */
-@media (min-width: 880px) {
-  .gm-rak { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gm-kartu:first-child { grid-column: 1 / -1; flex-direction: row; }
-  .gm-kartu:first-child .gm-sampul { flex: 0 0 46%; }
-  .gm-kartu:first-child .gm-teks { justify-content: center; padding: 24px 32px; }
-  .gm-kartu:first-child .gm-teks b { font-size: 28px; }
-  .gm-kartu:first-child .gm-teks > span:not(.gm-bawah) { font-size: 16px; max-width: 46ch; }
-  .gm-kartu:first-child .gm-bawah { margin-top: 0; }
+/* layar lebar: dua game andalan tampil lebih besar di atas, empat lainnya sejajar di bawahnya */
+@media (min-width: 700px) { .gm-rak { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1080px) {
+  .gm-rak { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gm-kartu:nth-child(-n+2) { grid-column: span 2; }
+  .gm-kartu:nth-child(-n+2) .gm-teks { padding: 20px 24px 22px; }
+  .gm-kartu:nth-child(-n+2) .gm-teks b { font-size: 26px; }
+  .gm-kartu:nth-child(-n+2) .gm-teks > span:not(.gm-bawah) { font-size: 16px; max-width: 58ch; }
 }
-@media (min-width: 1080px) { .gm-rak { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .gm-kartu:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--c); }
 .gm-sampul { display: block; aspect-ratio: 16 / 10; background: var(--c); overflow: hidden; }
 .gm-sampul img { display: block; width: 100%; height: 100%; object-fit: cover; }
