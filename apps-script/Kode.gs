@@ -31,9 +31,9 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20261130f';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20261231e';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
-var SITUS_URL = 'https://pintu.datakukar.com/';
+var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
 var LOG_MAKS = 60;                // paket perubahan yang disimpan untuk sinkron cepat
 var LOG_MAKS_ITEM = 20000;        // di atas ini, perangkat pegawai mengunduh daftar penuh
@@ -61,7 +61,8 @@ var PENGATURAN_AWAL = {
   folderAbaikan: [],
   pintasan: [],
   suratTugas: { akar: '', tahun: {} },
-  monevSheet: { id: '', tab: {} }
+  monevSheet: { id: '', tab: {} },
+  persediaan: { id: '', setujuOtomatis: true }
 };
 var FIELD_BERKAS = 'id,name,mimeType,parents,modifiedTime,createdTime,size,trashed,shortcutDetails(targetId,targetMimeType)';
 
@@ -179,6 +180,7 @@ function doPost(e) {
       /* Bukti dukung evaluasi: ZI, PEKPPP, SAKIP, PPID */
       case 'bukti': return json_(buktiData_());
       case 'buktiSimpan': return json_(denganKunci_(function () { return buktiSimpan_(u, b); }));
+      case 'buktiPaket': return json_(denganKunci_(function () { return buktiPaket_(u, b); }));
       case 'buktiHapus': return json_(denganKunci_(function () { return buktiHapus_(u, b); }));
       /* Surat tugas: folder bulanan tempat TU mengunggah */
       case 'suratTugas': return json_(suratTugasData_(!!b.segar && peranCukup_(u, 'pengelola')));
@@ -192,6 +194,14 @@ function doPost(e) {
       case 'simpanRealisasi': return json_(denganKunci_(function () { return simpanRealisasi_(u, b); }));
       case 'simpanTim': return json_(denganKunci_(function () { return simpanTim_(u, b); }));
       case 'hapusTim': return json_(denganKunci_(function () { return hapusTim_(u, b); }));
+      /* Persediaan: stok barang & pengambilan ATK (Persediaan.gs) */
+      case 'persediaan':
+      case 'persediaanAmbil':
+      case 'persediaanAtur':
+        if (typeof persediaanData_ !== 'function') throw new Error('Menu Persediaan belum terpasang: berkas Persediaan.gs tidak ada di proyek Apps Script ini.');
+        if (b.aksi === 'persediaan') return json_(persediaanData_(!!b.segar));
+        if (b.aksi === 'persediaanAmbil') return json_(denganKunci_(function () { return persediaanAmbil_(u, b); }));
+        return json_(denganKunci_(function () { return persediaanAtur_(u, b); }));
     }
     wajibPeran_(u, 'pengelola');
     if (b.aksi === 'riwayat') return json_(bacaRiwayat_(u));
@@ -1261,7 +1271,7 @@ function xlsxBaca_(blob) {
   var lembar = [];
   teks('xl/workbook.xml').replace(/<sheet\b[^>]*>/g, function (tag) {
     var t = tujuan[xmlAtr_(tag, 'r:id')] || '';
-    lembar.push({ nama: xmlTeks_(xmlAtr_(tag, 'name')), path: t.charAt(0) === '/' ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '') });
+    lembar.push({ nama: xmlTeks_(xmlAtr_(tag, 'name')), path: t.charAt(0) === '/' ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''), tersembunyi: /hidden/i.test(xmlAtr_(tag, 'state')) });
     return '';
   });
   lembar.forEach(function (l) {
@@ -2183,81 +2193,114 @@ function buktiData_() {
   return { ok: true, bukti: baca_('Bukti') };
 }
 
-function buktiSimpan_(u, b) {
-  var url = String(b.url || '').trim();
-  var berkas = idDrive_(url);
-  if (!berkas) throw new Error('Tempel tautan Google Drive berkas atau foldernya (yang memuat /file/d/… atau /folders/…).');
-  var jenis = /\/folders\//.test(url) ? 'folder' : 'berkas';
-  var judul = String(b.judul || '').trim().slice(0, 200) || (jenis === 'folder' ? 'Folder bukti dukung' : 'Berkas bukti dukung');
-  var catatan = String(b.catatan || '').trim().slice(0, 300);
-  var waktu = sekarang_();
-  var daftar = baca_('Bukti');
-
-  /* ubah satu baris yang sudah ada */
-  if (b.id) {
-    var baris = null;
-    daftar.forEach(function (x) { if (x.id === String(b.id)) baris = x; });
-    if (!baris) throw new Error('Bukti tidak ditemukan.');
-    if (baris.oleh && baris.oleh !== u.id) wajibPeran_(u, 'pengelola');
-    baris.berkas = berkas; baris.jenis = jenis; baris.judul = judul;
-    baris.url = url.slice(0, 400); baris.catatan = catatan; baris.diubah = waktu;
-    tulis_('Bukti', daftar);
-    catat_(u.nama || u.id, 'Ubah bukti dukung', baris.evaluasi + ' ' + baris.butir + ' · ' + judul);
-    return { ok: true, bukti: daftar, dipasang: 0, lewat: 0 };
-  }
-
-  /* pasang satu berkas ke satu atau banyak butir sekaligus */
-  var tujuan = [];
-  if (b.tujuan && b.tujuan.length) {
-    b.tujuan.forEach(function (t) {
-      tujuan.push({
+/* Memasang satu atau beberapa berkas ke banyak butir dalam sekali kirim.
+   paket: [{url, judul, catatan, tujuan: [{evaluasi, butir, syarat}]}] */
+function buktiPasang_(u, paket) {
+  var waktu = sekarang_(), rapi = [], jumlah = 0;
+  paket.forEach(function (p) {
+    var url = String(p.url || '').trim(), berkas = idDrive_(url);
+    if (!berkas) throw new Error('Tempel tautan Google Drive berkas atau foldernya (yang memuat /file/d/… atau /folders/…).');
+    var jenis = /\/folders\//.test(url) ? 'folder' : 'berkas', tujuan = [];
+    (p.tujuan || []).forEach(function (t) {
+      var x = {
         evaluasi: String(t.evaluasi || '').trim().slice(0, 40),
         butir: String(t.butir || '').trim().slice(0, 40),
         syarat: String(t.syarat == null ? '' : t.syarat).trim().slice(0, 6)
-      });
+      };
+      if (x.evaluasi && x.butir) tujuan.push(x);
     });
-  } else {
-    tujuan.push({
-      evaluasi: String(b.evaluasi || '').trim().slice(0, 40),
-      butir: String(b.butir || '').trim().slice(0, 40),
-      syarat: String(b.syarat == null ? '' : b.syarat).trim().slice(0, 6)
+    jumlah += tujuan.length;
+    if (tujuan.length) rapi.push({
+      url: url.slice(0, 400), berkas: berkas, jenis: jenis, tujuan: tujuan,
+      judul: String(p.judul || '').trim().slice(0, 200) || (jenis === 'folder' ? 'Folder bukti dukung' : 'Berkas bukti dukung'),
+      catatan: String(p.catatan || '').trim().slice(0, 300)
     });
-  }
-  tujuan = tujuan.filter(function (t) { return t.evaluasi && t.butir; });
-  if (!tujuan.length) throw new Error('Pilih dulu butir mana yang memakai berkas ini.');
-  if (tujuan.length > 60) throw new Error('Terlalu banyak butir sekaligus. Pilih paling banyak 60.');
-
-  var ada = {};
-  daftar.forEach(function (x) { ada[x.evaluasi + '|' + x.butir + '|' + x.syarat + '|' + x.berkas] = true; });
-  var dipasang = 0, lewat = 0, contoh = '';
-  tujuan.forEach(function (t) {
-    var kunci = t.evaluasi + '|' + t.butir + '|' + t.syarat + '|' + berkas;
-    if (ada[kunci]) { lewat++; return; }
-    ada[kunci] = true;
-    daftar.push({
-      id: idBaru_(), evaluasi: t.evaluasi, butir: t.butir, syarat: t.syarat,
-      berkas: berkas, jenis: jenis, judul: judul, url: url.slice(0, 400),
-      catatan: catatan, oleh: u.id, diubah: waktu
-    });
-    dipasang++;
-    if (!contoh) contoh = t.evaluasi + ' ' + t.butir;
   });
-  if (!dipasang) throw new Error('Berkas itu sudah terpasang di semua butir yang dipilih.');
+  if (!jumlah) throw new Error('Pilih dulu butir mana yang memakai berkas ini.');
+  if (jumlah > 300) throw new Error('Terlalu banyak butir sekaligus. Pilih paling banyak 300.');
+
+  var daftar = baca_('Bukti'), ada = {}, baru = [], lewat = 0;
+  daftar.forEach(function (x) { ada[x.evaluasi + '|' + x.butir + '|' + x.syarat + '|' + x.berkas] = true; });
+  rapi.forEach(function (p) {
+    var n = 0, contoh = '';
+    p.tujuan.forEach(function (t) {
+      var kunci = t.evaluasi + '|' + t.butir + '|' + t.syarat + '|' + p.berkas;
+      if (ada[kunci]) { lewat++; return; }
+      ada[kunci] = true;
+      var id = idBaru_();
+      daftar.push({
+        id: id, evaluasi: t.evaluasi, butir: t.butir, syarat: t.syarat,
+        berkas: p.berkas, jenis: p.jenis, judul: p.judul, url: p.url,
+        catatan: p.catatan, oleh: u.id, diubah: waktu
+      });
+      baru.push(id); n++;
+      if (!contoh) contoh = t.evaluasi + ' ' + t.butir;
+    });
+    p.catat = n ? p.judul + ' · ' + n + ' butir (' + contoh + (n > 1 ? ', dll' : '') + ')' : '';
+  });
+  if (!baru.length) throw new Error('Berkas itu sudah terpasang di semua butir yang dipilih.');
   tulis_('Bukti', daftar);
-  catat_(u.nama || u.id, 'Pasang bukti dukung', judul + ' · ' + dipasang + ' butir (' + contoh + (dipasang > 1 ? ', dll' : '') + ')');
-  return { ok: true, bukti: daftar, dipasang: dipasang, lewat: lewat };
+  if (rapi.length === 1) catat_(u.nama || u.id, 'Pasang bukti dukung', rapi[0].catat);
+  else catat_(u.nama || u.id, 'Isi otomatis bukti dukung', rapi.length + ' berkas · ' + baru.length + ' butir');
+  return { ok: true, bukti: daftar, dipasang: baru.length, lewat: lewat, baru: baru };
 }
 
-function buktiHapus_(u, b) {
-  var daftar = baca_('Bukti'), sisa = [], target = null;
+function buktiPaket_(u, b) {
+  if (!b.paket || !b.paket.length) throw new Error('Belum ada berkas yang dipilih.');
+  return buktiPasang_(u, b.paket);
+}
+
+function buktiSimpan_(u, b) {
+  if (!b.id) return buktiPasang_(u, [{
+    url: b.url, judul: b.judul, catatan: b.catatan,
+    tujuan: b.tujuan && b.tujuan.length ? b.tujuan : [{ evaluasi: b.evaluasi, butir: b.butir, syarat: b.syarat }]
+  }]);
+
+  /* ubah: satu baris, atau (semua) setiap butir yang memakai berkas yang sama */
+  var url = String(b.url || '').trim(), berkas = idDrive_(url);
+  if (!berkas) throw new Error('Tempel tautan Google Drive berkas atau foldernya (yang memuat /file/d/… atau /folders/…).');
+  var jenis = /\/folders\//.test(url) ? 'folder' : 'berkas', waktu = sekarang_(), daftar = baca_('Bukti'), baris = null;
+  var judul = String(b.judul || '').trim().slice(0, 200) || (jenis === 'folder' ? 'Folder bukti dukung' : 'Berkas bukti dukung');
+  daftar.forEach(function (x) { if (x.id === String(b.id)) baris = x; });
+  if (!baris) throw new Error('Bukti tidak ditemukan.');
+  if (baris.oleh && baris.oleh !== u.id) wajibPeran_(u, 'pengelola');
+  var lama = baris.berkas, diubah = 0, lewat = 0, terpakai = {};
   daftar.forEach(function (x) {
-    if (x.id === String(b.id || '')) target = x; else sisa.push(x);
+    if (x !== baris && !(b.semua && x.berkas === lama && x.butir !== '_rujukan')) return;
+    if (x !== baris && x.oleh && x.oleh !== u.id && !buktiPengelola_(u)) { lewat++; return; }
+    x.berkas = berkas; x.jenis = jenis; x.judul = judul; x.url = url.slice(0, 400); x.diubah = waktu;
+    if (x === baris) x.catatan = String(b.catatan || '').trim().slice(0, 300);
+    diubah++;
   });
-  if (!target) throw new Error('Bukti tidak ditemukan.');
-  if (target.oleh && target.oleh !== u.id) wajibPeran_(u, 'pengelola');
+  /* berkas penggantinya mungkin sudah terpasang di butir yang sama */
+  if (berkas !== lama) daftar = daftar.filter(function (x) {
+    var k = x.evaluasi + '|' + x.butir + '|' + x.syarat + '|' + x.berkas;
+    if (x.berkas === berkas && terpakai[k]) return false;
+    terpakai[k] = true;
+    return true;
+  });
+  tulis_('Bukti', daftar);
+  catat_(u.nama || u.id, 'Ubah bukti dukung', baris.evaluasi + ' ' + baris.butir + (diubah > 1 ? ' dan ' + (diubah - 1) + ' butir lain' : '') + ' · ' + judul);
+  return { ok: true, bukti: daftar, dipasang: 0, lewat: lewat, diubah: diubah };
+}
+function buktiPengelola_(u) { try { wajibPeran_(u, 'pengelola'); return true; } catch (e) { return false; } }
+
+/* id: satu baris · ids: beberapa baris (lepas di semua butir, atau urungkan) */
+function buktiHapus_(u, b) {
+  var minta = {}, sisa = [], kena = [], lewat = 0, kelola = buktiPengelola_(u);
+  (b.ids && b.ids.length ? b.ids : [b.id]).forEach(function (id) { if (id) minta[String(id)] = true; });
+  baca_('Bukti').forEach(function (x) {
+    if (!minta[x.id]) { sisa.push(x); return; }
+    if (x.oleh && x.oleh !== u.id && !kelola) { lewat++; sisa.push(x); return; }
+    kena.push(x);
+  });
+  if (!kena.length) {
+    if (lewat) wajibPeran_(u, 'pengelola');
+    throw new Error('Bukti tidak ditemukan.');
+  }
   tulis_('Bukti', sisa);
-  catat_(u.nama || u.id, 'Lepas bukti dukung', target.evaluasi + ' ' + target.butir + ' · ' + target.judul);
-  return { ok: true, bukti: sisa };
+  catat_(u.nama || u.id, 'Lepas bukti dukung', kena[0].evaluasi + ' ' + kena[0].butir + (kena.length > 1 ? ' dan ' + (kena.length - 1) + ' butir lain' : '') + ' · ' + kena[0].judul);
+  return { ok: true, bukti: sisa, dilepas: kena.length, lewat: lewat };
 }
 
 function sekarang_() { return Utilities.formatDate(new Date(), zona_(), 'yyyy-MM-dd HH:mm'); }
