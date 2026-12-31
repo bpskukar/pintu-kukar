@@ -31,7 +31,7 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20261231m';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20261231o';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
 var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
@@ -62,7 +62,8 @@ var PENGATURAN_AWAL = {
   pintasan: [],
   suratTugas: { akar: '', tahun: {} },
   monevSheet: { id: '', tab: {} },
-  persediaan: { id: '', setujuOtomatis: true }
+  persediaan: { id: '', setujuOtomatis: true },
+  pegawaiGame: []   /* pegawai yang ditambah admin untuk game Adu Jurus, contoh isi: 'Pak Nama Lengkap' */
 };
 var FIELD_BERKAS = 'id,name,mimeType,parents,modifiedTime,createdTime,size,trashed,shortcutDetails(targetId,targetMimeType)';
 
@@ -184,6 +185,7 @@ function doPost(e) {
       case 'buktiHapus': return json_(denganKunci_(function () { return buktiHapus_(u, b); }));
       /* Surat tugas: folder bulanan tempat TU mengunggah */
       /* game Adu Jurus: mempertemukan dua pemain lewat kode room */
+      case 'duelNama': return json_({ ok: true, pegawai: bacaPengaturan_().pegawaiGame || [] });
       case 'duelBuat': case 'duelMasuk': case 'duelJawab': case 'duelCek': return json_(duel_(u, b));
       case 'suratTugas': return json_(suratTugasData_(!!b.segar && peranCukup_(u, 'pengelola')));
       case 'suratTugasSumber': return json_(denganKunci_(function () { return suratTugasSumber_(u, b); }));
@@ -544,6 +546,12 @@ function ubah_(b, u) {
         fa.forEach(function (x) { if (!idDrive_(x)) throw new Error('Baris "' + x.slice(0, 60) + '" bukan link folder Google Drive.'); });
         setPengaturan_('folderAbaikan', fa);
         ubahCakupan = true;
+      }
+      if (Array.isArray(pg.pegawaiGame)) {
+        var pn = {}, dn = pg.pegawaiGame.map(function (x) { return String(x || '').replace(/[^A-Za-z.,' -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70); }).filter(function (x) { var k = x.toLowerCase(); if (!/^(pak|bu) .{3,}/i.test(x) || pn[k]) return false; pn[k] = 1; return true; }).slice(0, 40);
+        setPengaturan_('pegawaiGame', dn);
+        catat_(oleh, 'Ubah pegawai game', dn.length + ' nama tambahan');
+        return;
       }
       catat_(oleh, 'Ubah pengaturan', [typeof pg.sertakanDibagikan === 'boolean' ? 'berkas dibagikan: ' + (pg.sertakanDibagikan ? 'ikut' : 'tidak ikut') : '', Array.isArray(pg.folderAbaikan) ? pg.folderAbaikan.length + ' folder diabaikan' : ''].filter(String).join(' · '));
       if (ubahCakupan) {

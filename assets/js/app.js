@@ -1277,8 +1277,11 @@
       /* nama pegawai untuk Adu Jurus: dari rekap perjadin dan daftar pengambil barang, hanya sesudah masuk */
       pegawai: function () {
         var ambil = function (aksi, simpan) { return simpan ? Promise.resolve(simpan) : panggil(aksi).catch(function () { return {}; }); };
-        return Promise.all([ambil("pencairan", PJ.data), ambil("persediaan", PS.data)]).then(function (r) { return ((r[0].pegawai || []).map(function (p) { return p.nama; })).concat(r[1].pegawai || []); });
+        return Promise.all([ambil("pencairan", PJ.data), ambil("persediaan", PS.data), ambil("duelNama")]).then(function (r) { return ((r[0].pegawai || []).map(function (p) { return p.nama; })).concat(r[1].pegawai || [], r[2].pegawai || []); });
       },
+      /* nama tambahan yang diatur admin (belum ada di rekap perjadin maupun daftar pengambil barang) */
+      pegawaiTambahan: function () { return panggil("duelNama").then(function (r) { return r.pegawai || []; }); },
+      simpanPegawaiTambahan: function (daftar) { return panggil("simpanPengaturan", { pengaturan: { pegawaiGame: daftar } }); },
       duel: function (aksi, d) { return /^duel(Buat|Masuk|Jawab|Cek)$/.test(aksi) ? panggil(aksi, d) : Promise.reject(new Error("Aksi tidak dikenal.")); },
       simpanLabel: function (d) { return panggil("simpanLabel", d).then(function (res) { terapkanData(res); return res; }); } };
   }

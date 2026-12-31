@@ -286,6 +286,42 @@
   pose("bantingB", { rx: 40, pb: 20, db: 20, aL: 60, oL: 6, yL: -14, eL: 6, aR: 60, oR: 6, yR: 14, eR: 6, pL: 10, kL: 60, pR: -10, kR: 60, fR: -30 });
   pose("lemparA", { ry: -56, dt: -26, kt: 50, aR: -30, oR: 60, eR: 110, aL: 80, oL: 10, eL: 20 }, "siaga");
   pose("lemparB", { pz: .06, rx: 10, ry: 30, dt: 34, kt: -30, aR: 78, oR: 6, yR: 30, eR: 10, aL: 0, oL: 30, eL: 90, pL: 44, kL: 40, pR: -30, kR: 12, fR: -30 }, "siaga");
+  /* tendangan tambahan */
+  pose("sampingA", { py: -.04, ry: 40, dt: 20, kt: -40, pR: 60, qR: 30, kR: 118, pL: 6, kL: 24, aL: 50, oL: 30, eL: 80, aR: 30, oR: 30, eR: 90 }, "siaga");
+  pose("sampingB", { py: .02, pz: .1, ry: 82, rz: 22, dt: 6, kt: -74, pR: 12, qR: 92, kR: 3, fR: 0, pL: 4, qL: 8, kL: 18, aL: 20, oL: 50, eL: 60, aR: 10, oR: 20, eR: 60 }, "siaga");
+  pose("tinggiA", { py: -.05, ry: 20, pR: 88, qR: 20, kR: 126, pL: -4, kL: 26, aL: 70, oL: 20, eL: 80, aR: 10, oR: 40, eR: 60 }, "siaga");
+  pose("tinggiB", { py: .04, pz: .06, rx: -34, ry: 48, rz: -6, kt: -34, db: 8, pR: 128, qR: 26, kR: 4, fR: 18, pL: -26, kL: 12, fL: -10, aL: 30, oL: 60, eL: 40, aR: -40, oR: 50, eR: 20 }, "siaga");
+  pose("terbangA", { py: .1, rx: 14, ry: -20, pR: 80, kR: 110, pL: 60, kL: 110, aL: 60, eL: 80, aR: 30, eR: 90 });
+  pose("terbangB", { py: .34, rx: -24, ry: -30, kt: 28, db: 10, pR: 104, qR: 4, kR: 2, fR: 22, pL: 58, qL: 10, kL: 128, aL: 60, oL: 40, eL: 60, aR: -50, oR: 44, eR: 20 });
+  pose("kapakUA", { rx: -18, ry: -10, pR: 152, qR: 8, kR: 16, fR: 14, pL: 20, kL: 80, aL: 40, oL: 60, eL: 40, aR: 0, oR: 60, eR: 40 });
+  pose("kapakUB", { rx: 26, ry: 6, pb: 12, pR: 48, qR: 4, kR: 6, fR: 0, pL: -10, kL: 90, fL: -30, aL: -20, oL: 56, eL: 30, aR: -40, oR: 56, eR: 30 });
+  /* ayunan senjata */
+  pose("tebas1A", { ry: -52, dt: -28, kt: 54, aR: 148, oR: 34, yR: -10, eR: 66, aL: 50, oL: 14, eL: 70 }, "siaga");
+  pose("tebas1B", { py: -.14, pz: .12, rx: 14, ry: 36, dt: 36, pb: 8, kt: -44, aR: 60, oR: -6, yR: 52, eR: 8, aL: -10, oL: 40, eL: 70, pL: 54, kL: 50, pR: -40, kR: 14, fR: -36 }, "siaga");
+  pose("tebas2A", { ry: 38, dt: 34, kt: -40, aR: 66, oR: -14, yR: 66, eR: 74, aL: 10, oL: 30, eL: 90, pL: 48, kL: 44, pR: -30, kR: 20 }, "siaga");
+  pose("tebas2B", { py: -.1, pz: .12, rx: 4, ry: -34, dt: -28, kt: 38, aR: 104, oR: 62, yR: -30, eR: 6, aL: 40, oL: 20, eL: 90, pL: 50, kL: 44, pR: -36, kR: 14, fR: -32 }, "siaga");
+  pose("tusukA", { ry: -56, dt: -28, kt: 56, aR: 40, oR: 26, eR: 116, aL: 84, oL: 4, yL: -20, eL: 24 }, "siaga");
+  pose("tusukB", { py: -.2, pz: .2, rx: 16, ry: 28, dt: 34, pb: 8, kt: -36, aR: 88, oR: 0, yR: 34, eR: 2, aL: -20, oL: 34, eL: 40, pL: 74, kL: 68, pR: -52, kR: 6, fR: -46 }, "siaga");
+  pose("putarTA", { py: -.08, ry: -20, aR: 86, oR: 6, yR: 14, eR: 56, aL: 86, oL: 6, yL: -14, eL: 56 }, "siaga");
+  pose("putarTB", { py: -.1, pz: .1, ry: 20, dt: 16, aR: 92, oR: 4, yR: 16, eR: 26, aL: 92, oL: 4, yL: -16, eL: 34, pL: 46, kL: 42, pR: -32, kR: 16 }, "siaga");
+  pose("ayunPA", { py: -.14, ry: -74, dt: -36, kt: 68, aR: 62, oR: 56, eR: 40, aL: 88, yL: -44, eL: 30, pL: 40, kL: 54, pR: -4, kR: 54 }, "kuat");
+  pose("ayunPB", { py: -.14, pz: .16, rx: 10, ry: 46, dt: 40, kt: -50, aR: 78, oR: 0, yR: 46, eR: 4, aL: 74, yL: -6, eL: 14, pL: 60, kL: 56, pR: -44, kR: 10, fR: -38 }, "kuat");
+  pose("godamA", { py: .06, rx: -18, db: -18, kb: -18, aR: 172, oR: 10, eR: 56, aL: 172, oL: 10, eL: 56, pL: 34, kL: 30, pR: -22, kR: 20 });
+  pose("godamB", { py: -.32, pz: .14, rx: 34, pb: 24, db: 20, kb: -26, aR: 58, oR: 0, yR: 14, eR: 4, aL: 58, oL: 0, yL: -14, eL: 4, pL: 88, qL: 8, kL: 100, fL: 14, pR: -6, qR: 12, kR: 76, fR: -34 });
+  pose("silangA", { py: -.12, rx: 4, aR: 118, oR: -14, yR: 62, eR: 76, aL: 118, oL: -14, yL: -62, eL: 76, pL: 34, kL: 44, pR: -14, kR: 46 }, "siaga");
+  pose("silangB", { py: -.16, pz: .18, rx: 20, db: -8, aR: 52, oR: 74, eR: 6, aL: 52, oL: 74, eL: 6, pL: 68, kL: 62, pR: -48, kR: 8, fR: -40 }, "siaga");
+  pose("cambuk1A", { ry: -50, dt: -28, kt: 52, aR: 158, oR: 28, eR: 84, aL: 60, eL: 60 }, "siaga");
+  pose("cambuk1B", { py: -.1, pz: .08, rx: 10, ry: 24, dt: 28, kt: -30, aR: 86, oR: 2, yR: 26, eR: 4, aL: -10, oL: 36, eL: 70, pL: 48, kL: 44, pR: -34, kR: 14 }, "siaga");
+  pose("cambuk2A", { ry: 30, dt: 30, kt: -34, aR: 60, oR: -20, yR: 70, eR: 90, aL: 20, eL: 80 }, "siaga");
+  pose("cambuk2B", { py: -.1, pz: .08, rx: 6, ry: -10, dt: -10, kt: 12, aR: 92, oR: 24, yR: 0, eR: 4, aL: 30, oL: 26, eL: 80, pL: 48, kL: 42, pR: -34, kR: 14 }, "siaga");
+  pose("bidikA", { py: -.1, ry: -6, dt: -4, kt: 8, aR: 88, oR: 4, yR: 20, eR: 12, aL: 84, oL: 4, yL: -32, eL: 40, pL: 36, kL: 40, pR: -26, kR: 24 }, "siaga");
+  pose("bidikB", { py: -.1, pz: -.08, rx: -8, ry: -14, dt: -8, kt: 14, aR: 104, oR: 6, yR: 18, eR: 34, aL: 96, oL: 4, yL: -30, eL: 56, pL: 32, kL: 36, pR: -30, kR: 26 }, "siaga");
+  pose("tebasAA", { py: -.3, rx: 14, ry: -44, dt: -22, pb: 18, aR: -24, oR: 24, eR: 30, aL: 60, eL: 80, pL: 78, kL: 98, pR: 14, kR: 84, fR: -20 }, "siaga");
+  pose("tebasAB", { py: .1, pz: .1, rx: -14, ry: 26, dt: 24, db: -14, kb: -24, aR: 166, oR: 6, yR: 10, eR: 6, aL: 0, oL: 34, eL: 70, pL: 26, kL: 16, pR: -26, kR: 6, fR: -40 }, "siaga");
+  pose("tebasUA", { ry: -46, dt: -24, kt: 40, aR: 150, oR: 34, eR: 60, aL: 60, eL: 60, pL: 50, kL: 90, pR: 20, kR: 80 });
+  pose("tebasUB", { rx: 16, ry: 38, dt: 34, kt: -36, aR: 50, oR: 0, yR: 46, eR: 6, aL: 0, oL: 46, eL: 60, pL: 30, kL: 70, pR: -20, kR: 50, fR: -30 });
+  pose("bantingSB", { rx: 38, pb: 20, db: 20, aR: 50, oR: 2, yR: 12, eR: 4, aL: 50, oL: 2, yL: -12, eL: 6, pL: 14, kL: 70, pR: -10, kR: 60, fR: -30 });
+  pose("pegang", { ry: -30, aR: 58, oR: 26, yR: 8, eR: 64, aL: 40, oL: 20, eL: 92 }, "siaga"); pose("pegang2", { py: -.1, db: 11, aR: 54, eR: 68, kL: 40, kR: 40, pL: 34 }, "pegang");
   /* bertahan, isi tenaga, kena */
   pose("tangkis", { py: -.12, rx: 4, ry: -20, pb: 10, db: 14, kb: 4, kt: 18, aL: 86, oL: 4, yL: -40, eL: 116, aR: 84, oR: 4, yR: 40, eR: 118, pL: 34, kL: 46, pR: -14, kR: 48, fR: -20 }, "siaga");
   pose("isi", { py: -.2, rx: 4, ry: -4, pb: 14, db: 6, kb: -14, aL: 26, oL: 40, yL: 30, eL: 96, aR: 26, oR: 40, yR: -30, eR: 96, pL: 44, qL: 26, kL: 64, fL: 16, pR: 30, qR: 28, kR: 60, fR: 14 });
@@ -299,6 +335,13 @@
   pose("pusing", { py: -.06, rx: 10, pb: 14, db: 16, kb: 26, ks: 14, aL: 14, oL: 10, eL: 14, aR: 10, oR: 12, eR: 18, pL: 14, kL: 26, pR: -6, kR: 34 });
   /* jurus */
   pose("segel", { py: -.1, ry: -8, pb: 4, db: 6, kb: 2, aL: 66, oL: 0, yL: -34, eL: 96, aR: 66, oR: 0, yR: 34, eR: 96, pL: 24, qL: 14, kL: 34, pR: 8, qR: 18, kR: 36 });
+  pose("segelB", { ry: -14, aL: 88, yL: -44, eL: 112, aR: 46, yR: 40, eR: 84, kt: 6 }, "segel");
+  pose("segelC", { ry: 10, aR: 112, oR: 6, yR: 26, eR: 128, aL: 44, yL: -52, eL: 104, kt: -8, kb: -4 }, "segel");
+  pose("segelD", { py: -.14, aL: 38, yL: -44, eL: 74, aR: 38, yR: 44, eR: 74, db: 12, kb: 8 }, "segel");
+  pose("tarikA", { py: -.2, ry: -62, dt: -26, kt: 58, pb: 10, aR: -18, oR: 22, yR: -14, eR: 104, aL: 30, oL: 6, yL: -58, eL: 96, pL: 52, qL: 10, kL: 66, pR: -8, qR: 18, kR: 62, fR: -18 });
+  pose("melayang", { py: .34, rx: -10, db: -20, kb: -22, aL: 26, oL: 104, eL: 10, aR: 26, oR: 104, eR: 10, pL: 24, qL: 10, kL: 40, fL: -30, pR: 4, qR: 14, kR: 66, fR: -40 });
+  pose("melayangK", { db: -8, kb: 2, rx: -4 }, "melayang"); pose("angkatK", { py: .02, rx: -4, db: -6, kb: 0, aL: 158, oL: 26, eL: 22, aR: 158, oR: 26, eR: 22, pL: 20, qL: 14, kL: 16, pR: -10, qR: 16, kR: 14 });
+  pose("lompatHentak", { py: .5, rx: -14, db: -16, kb: -14, aL: 168, oL: 14, eL: 44, aR: 168, oR: 14, eR: 44, pL: 84, kL: 116, pR: 40, kR: 104, fR: -30 });
   pose("dorong", { py: -.14, pz: .1, rx: 10, ry: -6, pb: 8, kb: -10, aL: 88, oL: 4, yL: -8, eL: 4, aR: 88, oR: 4, yR: 8, eR: 4, pL: 56, kL: 52, pR: -42, kR: 10, fR: -36 });
   pose("angkatTangan", { py: .02, rx: -8, db: -14, kb: -34, aL: 168, oL: 16, eL: 10, aR: 168, oR: 16, eR: 10, pL: 16, qL: 10, kL: 10, pR: -10, qR: 12, kR: 10 });
   pose("hentakA", { py: .04, rx: -10, db: -12, kb: -16, aL: 160, oL: 20, eL: 40, aR: 160, oR: 20, eR: 40, pL: 70, kL: 90, pR: -10, kR: 10 });
@@ -321,8 +364,16 @@
     putar: [.44, [[0, "siaga"], [.22, "putarA"], [.46, "putarB", "o"], [.72, "putarC"], [1, "putarC"]], 0, "garang"], kapak: [.46, [[0, "tendangA"], [.3, "kapakA", "o"], [.52, "kapakB", "i"], [.76, "kapakB"], [1, "siaga"]], 0, "garang"], hantam: [.48, [[0, "hantamA"], [.32, "hantamA"], [.46, "hantamB", "o"], [.76, "hantamB"], [1, "siaga"]], 0, "garang"],
     angkat: [.4, [[0, "angkatA"], [.22, "angkatA"], [.42, "angkatB", "o"], [.74, "angkatB"], [1, "siaga"]], 0, "garang"], sapu: [.38, [[0, "sapuA"], [.24, "sapuA"], [.46, "sapuB", "o"], [.72, "sapuB"], [1, "siaga"]], 0, "garang"],
     udara: [.32, [[0, "udaraA"], [.28, "udaraB", "o"], [.74, "udaraB"], [1, "turun"]], 0, "garang"], udara2: [.3, [[0, "udara2A"], [.3, "udara2B", "o"], [.7, "udara2B"], [1, "turun"]], 0, "garang"], banting: [.42, [[0, "bantingA"], [.26, "bantingA"], [.46, "bantingB", "o"], [1, "bantingB"]], 0, "garang"], lempar: [.3, [[0, "lemparA"], [.24, "lemparA"], [.44, "lemparB", "o"], [1, "siaga"]], 0, "garang"],
+    samping: [.36, [[0, "sampingA"], [.34, "sampingB", "o"], [.66, "sampingB"], [1, "siaga"]], 0, "garang"], tinggi: [.36, [[0, "tinggiA"], [.36, "tinggiB", "o"], [.66, "tinggiB"], [1, "siaga"]], 0, "garang"], terbang: [.44, [[0, "terbangA"], [.2, "terbangB", "o"], [.76, "terbangB"], [1, "siaga"]], 0, "garang"], kapakU: [.42, [[0, "kapakUA"], [.3, "kapakUA"], [.5, "kapakUB", "i"], [1, "turun"]], 0, "garang"],
+    tebas1: [.36, [[0, "tebas1A"], [.32, "tebas1A"], [.52, "tebas1B", "o"], [.76, "tebas1B"], [1, "siaga"]], 0, "garang"], tebas2: [.36, [[0, "tebas2A"], [.32, "tebas2A"], [.52, "tebas2B", "o"], [.76, "tebas2B"], [1, "siaga"]], 0, "garang"], tusuk: [.48, [[0, "tusukA"], [.36, "tusukA"], [.48, "tusukB", "o"], [.76, "tusukB"], [1, "siaga"]], 0, "garang"],
+    iris1: [.24, [[0, "tebas1A"], [.26, "tebas1A"], [.46, "tebas1B", "o"], [1, "tebas1B"]], 0, "garang"], iris2: [.24, [[0, "tebas2A"], [.26, "tebas2A"], [.46, "tebas2B", "o"], [1, "tebas2B"]], 0, "garang"],
+    putarT: [.42, [[0, "putarTA"], [.4, "putarTB", "o"], [.76, "putarTB"], [1, "siaga"]], 0, "garang"], ayunP: [.5, [[0, "ayunPA"], [.36, "ayunPA"], [.52, "ayunPB", "o"], [.78, "ayunPB"], [1, "siaga"]], 0, "garang"], godam: [.64, [[0, "godamA"], [.34, "godamA", "o"], [.47, "godamB", "i"], [.82, "godamB"], [1, "siaga"]], 0, "garang"], silang: [.44, [[0, "silangA"], [.34, "silangA"], [.48, "silangB", "o"], [.78, "silangB"], [1, "siaga"]], 0, "garang"],
+    cambuk1: [.48, [[0, "cambuk1A"], [.3, "cambuk1A"], [.42, "cambuk1B", "o"], [.76, "cambuk1B"], [1, "siaga"]], 0, "garang"], cambuk2: [.48, [[0, "cambuk2A"], [.3, "cambuk2A"], [.42, "cambuk2B", "o"], [.76, "cambuk2B"], [1, "siaga"]], 0, "garang"], bidik: [.5, [[0, "bidikA"], [.28, "bidikA"], [.36, "bidikB", "o"], [.8, "bidikA"], [1, "bidikA"]], 0, "garang"],
+    tebasA: [.44, [[0, "tebasAA"], [.26, "tebasAA"], [.46, "tebasAB", "o"], [.76, "tebasAB"], [1, "siaga"]], 0, "garang"], tebasU: [.34, [[0, "tebasUA"], [.3, "tebasUA"], [.5, "tebasUB", "o"], [1, "turun"]], 0, "garang"], bantingS: [.44, [[0, "bantingA"], [.3, "bantingA"], [.5, "bantingSB", "o"], [1, "bantingSB"]], 0, "garang"], pegang: [1.6, [[0, "pegang"], [.5, "pegang2"], [1, "pegang"]], 1],
     tangkis: [.4, [[0, "tangkis"], [1, "tangkis"]], 1, "garang"], isi: [.22, [[0, "isi"], [.5, "isi2"], [1, "isi"]], 1, "garang"], kena1: [.3, [[0, "kena1"], [.6, "kena1"], [1, "siaga"]], 0, "sakit"], kena2: [.3, [[0, "kena2"], [.6, "kena2"], [1, "siaga"]], 0, "sakit"], mental: [.6, [[0, "mental"], [.5, "mental2"], [1, "mental"]], 1, "sakit"], rebah: [.5, [[0, "rebah"], [1, "rebah"]], 1, "sakit"], bangun: [.4, [[0, "rebah"], [.45, "bangun"], [1, "siaga"]], 0, "garang"], pusing: [1.1, [[0, "pusing"], [.5, "kena2"], [1, "pusing"]], 1, "sakit"],
-    dorong: [.62, [[0, "segel"], [.34, "segel"], [.5, "dorong", "o"], [.86, "dorong"], [1, "siaga"]], 0, "garang"], pancar: [1.1, [[0, "segel"], [.24, "segel"], [.32, "dorong", "o"], [.9, "dorong"], [1, "siaga"]], 0, "garang"], panggil: [.7, [[0, "segel"], [.32, "segel"], [.46, "angkatTangan", "o"], [.84, "angkatTangan"], [1, "siaga"]], 0, "garang"], hentak: [.62, [[0, "hentakA"], [.36, "hentakA", "o"], [.48, "hentakB", "i"], [.86, "hentakB"], [1, "siaga"]], 0, "garang"], rentang: [.66, [[0, "isi"], [.36, "isi2"], [.48, "rentang", "o"], [.84, "rentang"], [1, "siaga"]], 0, "garang"],
+    dorong: [.62, [[0, "segel"], [.3, "tarikA", "o"], [.4, "tarikA"], [.5, "dorong", "o"], [.88, "dorong"], [1, "siaga"]], 0, "garang"], pancar: [2.4, [[0, "segel"], [.09, "tarikA", "o"], [.13, "tarikA"], [.16, "dorong", "o"], [.94, "dorong"], [1, "siaga"]], 0, "garang"], panggil: [.7, [[0, "segel"], [.28, "isi2"], [.44, "angkatTangan", "o"], [.86, "angkatTangan"], [1, "siaga"]], 0, "garang"], hentak: [.62, [[0, "isi"], [.32, "lompatHentak", "o"], [.38, "lompatHentak"], [.48, "hentakB", "i"], [.88, "hentakB"], [1, "siaga"]], 0, "garang"], rentang: [.66, [[0, "isi"], [.34, "isi2"], [.48, "melayang", "o"], [.84, "melayang"], [1, "siaga"]], 0, "garang"],
+    melayangK: [.6, [[0, "melayangK"], [1, "melayangK"]], 1, "garang"], angkatK: [.6, [[0, "angkatK"], [1, "angkatK"]], 1, "garang"],
+    sg0: [.5, [[0, "segel"], [1, "segel"]], 1, "garang"], sg1: [.5, [[0, "segelB"], [1, "segelB"]], 1, "garang"], sg2: [.5, [[0, "segelC"], [1, "segelC"]], 1, "garang"], sg3: [.5, [[0, "segelD"], [1, "segelD"]], 1, "garang"], melayangT: [.6, [[0, "melayang"], [1, "melayang"]], 1, "garang"], tarikT: [.6, [[0, "tarikA"], [1, "tarikA"]], 1, "garang"], hero: [1.8, [[0, "santai"], [.5, "santai2"], [1, "santai"]], 1, "senang"],
     segel: [.5, [[0, "segel"], [1, "segel"]], 1, "garang"], tinjuA: [.5, [[0, "tinjuA"], [1, "tinjuA"]], 1, "garang"], tinjuB: [.3, [[0, "tinjuA"], [.3, "hantamB", "o"], [1, "hantamB"]], 0, "garang"], angkatT: [.5, [[0, "angkatTangan"], [1, "angkatTangan"]], 1, "garang"], rentangT: [.5, [[0, "rentang"], [1, "rentang"]], 1, "garang"],
     menang1: [1.6, [[0, "menang1"], [.5, "menang1"], [1, "menang1"]], 1, "senang"], menang2: [1.6, [[0, "menang2"], [1, "menang2"]], 1, "senang"], menang3: [1.6, [[0, "menang3"], [1, "menang3"]], 1, "senang"], duduk: [2, [[0, "duduk"], [1, "duduk"]], 1, "sakit"]
   };
@@ -382,6 +433,21 @@
         S.pita[0] += (lenting - S.pita[0]) * (1 - Math.exp(-9 * dt)); S.pita[1] += (goyang - S.pita[1]) * (1 - Math.exp(-12 * dt)); const badanX = kini[2] + kini[5] + kini[8] + kini[11]; eul.set((S.pita[0] * .85 - badanX * .8) * RAD, S.pita[1] * RAD, 0); tulang[17].quaternion.setFromEuler(eul); eul.set(S.pita[0] * .1 * RAD, sin(S.jam * 7 - 1) * 12 * RAD, 0); tulang[18].quaternion.setFromEuler(eul); eul.set(S.pita[0] * .06 * RAD, sin(S.jam * 7 - 2) * 16 * RAD, 0); tulang[19].quaternion.setFromEuler(eul); }
     };
     S.titik = (n, v3) => { tulang[B[n]].getWorldPosition(v3); return v3; };
+    /* senjata: g menempel di tangan kanan (dan kiri untuk senjata ganda), muncul hanya saat dipakai */
+    /* arah bilah tiap gerakan: [waktu 0..1, sudut]. 0 = lurus ke depan, 90 = ke atas, 180 = ke belakang. Yang kedua untuk tangan kiri */
+    const ARAH = { tebas1: [[0, 115], [.32, 135], [.52, -18], [.76, -34], [1, 40]], tebas2: [[0, -70], [.32, -105], [.52, 28], [.76, 56], [1, 50]], tusuk: [[0, 14], [.36, 8], [.46, 0], [.78, 0], [1, 34]], putarT: [[0, 70], [.2, 20], [.78, -640], [1, -670]], ayunP: [[0, 135], [.36, 168], [.52, 8], [.78, -14], [1, 34]], godam: [[0, 105], [.34, 140], [.47, -24], [.82, -28], [1, 24]],
+      silang: [[0, 95], [.34, 125], [.48, -16], [.78, -40], [1, 24]], cambuk1: [[0, 110], [.28, 140], [.42, 4], [.76, 0], [1, 34]], cambuk2: [[0, -50], [.28, -80], [.42, 6], [.76, 4], [1, 34]], bidik: [[0, 2], [.28, 0], [.36, 13], [.75, 2], [1, 0]], tebasA: [[0, -75], [.26, -110], [.46, 62], [.76, 98], [1, 60]], tebasU: [[0, 105], [.28, 130], [.5, -36], [1, -52]], bantingS: [[0, 115], [.3, 140], [.5, -66], [1, -74]], pegang: [[0, 66], [.5, 70], [1, 66]] };
+    ARAH.iris1 = [[0, 110], [.26, 130], [.48, -20], [1, -36]]; ARAH.iris2 = [[0, -70], [.26, -100], [.48, 26], [1, 52]]; const ARAH2 = { silang: [[0, -85], [.34, -115], [.48, 18], [.78, 44], [1, 30]], iris1: [[0, 30], [1, 60]], iris2: [[0, 60], [1, 20]], tebasA: [[0, -60], [.26, -90], [.5, 40], [1, 60]] };
+    const SJ = { g: [], k: 0, tahan: 0, sd: [60, 60], n: "", puncak: 1.3 }, qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), mb = new THREE.Matrix4(), ax = new THREE.Vector3(), ay = new THREE.Vector3(), az = new THREE.Vector3(); S.sj = SJ;
+    S.pasangSenjata = (d2, ganda, puncak) => { [d2()].concat(ganda ? [d2()] : []).forEach((m, i) => { const w = new THREE.Group(); w.add(m); w.visible = false; w.position.set(0, -.06, .02); tulang[B[i ? "tanganL" : "tanganR"]].add(w); SJ.g.push(w); }); SJ.puncak = puncak; };
+    const sudut = (d, u) => { for (let i = 1; i < d.length; i++) if (u <= d[i][0]) { const a = d[i - 1], b = d[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return d[d.length - 1][1]; };
+    S.senjata = (pakai, nama, t, dt, h) => {
+      if (!SJ.g.length) return 0; SJ.tahan = pakai ? .24 : SJ.tahan - dt; const ada = SJ.tahan > 0, lama = SJ.k; SJ.k += ((ada ? 1 : 0) - SJ.k) * Math.min(1, dt * (ada ? 38 : 16)); const baru = SJ.n !== nama; SJ.n = nama;
+      SJ.g.forEach((w, i) => {
+        w.visible = SJ.k > .04; if (!w.visible) return; w.scale.setScalar(Math.max(.01, SJ.k)); const d = i && ARAH2[nama] || ARAH[nama], u = d ? G[nama][2] ? t / G[nama][0] % 1 : Math.min(1, t / G[nama][0]) : 0, tj = d ? sudut(d, u) : 72; SJ.sd[i] = d && !(baru && lama > .5) ? tj : SJ.sd[i] + (tj - SJ.sd[i]) * Math.min(1, dt * 20);
+        const r = SJ.sd[i] * RAD, dl = i ? -.12 : .1; ay.set(h * Math.cos(r), Math.sin(r), dl).normalize(); az.set(0, 0, h); az.addScaledVector(ay, -az.dot(ay)).normalize(); ax.crossVectors(ay, az); mb.makeBasis(ax, ay, az); qb.setFromRotationMatrix(mb); w.parent.updateWorldMatrix(true, false); w.parent.getWorldQuaternion(qa); w.quaternion.copy(qa.invert()).multiply(qb);
+      }); return ada && lama < .2 && SJ.k > .2 ? 1 : 0; };
+    S.ujungSenjata = (v3, y, i) => { const w = SJ.g[i || 0]; w.updateWorldMatrix(true, false); return v3.set(0, y == null ? SJ.puncak : y, 0).applyMatrix4(w.matrixWorld); };
     S.tembus = a => { mat.transparent = garis.transparent = a < 1; mat.opacity = garis.opacity = a; mw.opacity = a; tepi.visible = a > .55; };
     /* kembaran: berbagi bentuk dan kain, warnanya setengah tembus */
     S.salin = w => { const k = Orang(THREE, d, bu, { induk: S, kostum: o.kostum }); k.U.uWarnai.value.set(w); k.U.uKuatWarna.value = .45; k.U.uGaris.value.set(w).multiplyScalar(.5); k.tembus(.72); return k; };
