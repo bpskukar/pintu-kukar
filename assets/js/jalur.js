@@ -87,8 +87,27 @@
     return o.join(" ");
   }
   function pilEv(e, n) { return '<span class="jb-pil" style="--c:' + EVC[e] + '"><i></i>' + e + (n != null ? " <b>" + n + "</b>" : "") + "</span>"; }
-  function hitungEv(j) { var h = {}; j.stops.forEach(function (s) { var e = D.stasiun[s.st].ev; h[e] = (h[e] || 0) + 1; }); return h; }
-  function hitungTk(j) { var n = { Y: 0, C: 0, M: 0 }; j.stops.forEach(function (s) { n[s.tk]++; }); return n; }
+  /* satu stasiun bisa memuat beberapa butir (mis. SAKIP 3.b.1-8), jadi yang dihitung butirnya, sama seperti di Satu Bukti.
+     Butir "perlu koreksi manual" tidak ikut dihitung sebagai pemakai, kecuali diminta (semua). */
+  function hitungButir(j) {
+    if (j._n) return j._n;
+    var n = { tk: { Y: 0, C: 0, M: 0 }, ev: {}, semua: {}, jml: 0 }, lihat = {};
+    ["Y", "C", "M"].forEach(function (tk) {
+      j.stops.forEach(function (s) {
+        if (s.tk !== tk) return;
+        var e = D.stasiun[s.st].ev;
+        kodeSB(s.st).forEach(function (k) {
+          if (lihat[e + k]) return;
+          lihat[e + k] = 1; n.tk[tk]++; n.semua[e] = (n.semua[e] || 0) + 1;
+          if (tk !== "M") { n.ev[e] = (n.ev[e] || 0) + 1; n.jml++; }
+        });
+      });
+    });
+    return (j._n = n);
+  }
+  function hitungEv(j) { return hitungButir(j).ev; }
+  function hitungTk(j) { return hitungButir(j).tk; }
+  function jml(j) { return hitungButir(j).jml; }
 
   /* ---------- data ---------- */
   function siapkan(d) {
@@ -208,7 +227,7 @@
     var h = '<p class="jb-jumlah">' + (total ? total + " dokumen" + (S.cari || S.ev ? " cocok" : "") : "Tidak ada dokumen yang cocok. Coba kata lain, misalnya <i>laporan</i> atau <i>SK</i>.") + "</p>";
     urut.forEach(function (t) {
       var g = grup[t]; if (!g) return;
-      g.sort(function (a, b) { return b.j.stops.length - a.j.stops.length; });
+      g.sort(function (a, b) { return jml(b.j) - jml(a.j); });
       h += '<div class="jb-grup"><h3>' + esc(judulGrup[t] || t) + " <span>" + g.length + "</span></h3>";
       g.forEach(function (x) {
         var j = x.j, he = hitungEv(j); if (!pertama) pertama = j.id;
@@ -249,7 +268,7 @@
     var he = hitungEv(j), n = hitungTk(j);
     var h = (kembali ? '<button type="button" class="jb-kembali jb-hp" data-kembali>← Semua dokumen</button>' : "") +
       '<p class="jb-tema">' + esc(TEMA[j.tema] || j.tema) + "</p><h2>" + esc(j.nama) + '</h2><p class="jb-ket">' + esc(j.ket) + "</p>" +
-      '<div class="jb-ringkasan"><div class="jb-angka"><strong>' + j.stops.length + "</strong><span>butir memakai dokumen ini</span></div>" +
+      '<div class="jb-ringkasan"><div class="jb-angka"><strong>' + jml(j) + "</strong><span>butir memakai dokumen ini</span></div>" +
       '<div class="jb-ringkasan-kanan"><div class="jb-pils">' + EVS.filter(function (e) { return he[e]; }).map(function (e) { return pilEv(e, he[e]); }).join("") + "</div>" +
       '<div class="jb-tk">' + ["Y", "C", "M"].filter(function (k) { return n[k]; }).map(function (k) { return '<span><i style="background:' + TC[k] + '"></i>' + n[k] + " " + TN[k].toLowerCase() + "</span>"; }).join("") + "</div></div></div>" +
       '<p class="jb-saran">' + saran(n) + "</p>";
@@ -264,7 +283,7 @@
     var evLama = null;
     stops.forEach(function (s, i) {
       var v = D.stasiun[s.st], nx = stops[i + 1];
-      if (v.ev !== evLama) { evLama = v.ev; h += '<li class="jb-zona"><span class="jb-zona-tag" style="--c:' + EVC[v.ev] + '">' + v.ev + "</span><span>" + EVF[v.ev] + " · " + he[v.ev] + " butir</span></li>"; }
+      if (v.ev !== evLama) { evLama = v.ev; h += '<li class="jb-zona"><span class="jb-zona-tag" style="--c:' + EVC[v.ev] + '">' + v.ev + "</span><span>" + EVF[v.ev] + " · " + hitungButir(j).semua[v.ev] + " butir</span></li>"; }
       var seg = nx ? (RANK[s.tk] <= RANK[nx.tk] ? s.tk : nx.tk) : null;
       var dm = diminta(s);
       h += '<li class="jb-halte" style="--t:' + TC[s.tk] + ";--seg:" + (seg ? TC[seg] : "transparent") + '"><span class="jb-titik" aria-hidden="true"></span><div class="jb-halte-isi">' +
@@ -466,7 +485,7 @@
     if (t.t === "kota") { letakTip(e, "<b>Kota " + esc(t.id) + "</b> · " + esc(EVF[t.id]) + "<br>Klik untuk membuka peta detail kota ini"); return; }
     if (t.t === "g") { hovL = t.id; qa('#jb-svg .e[data-g="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var g = garisKota(t.id); letakTip(e, "<b>Jalur " + esc(g.nama) + "</b><br>" + g.dok.length + " dokumen · " + g.ev.join(", ")); return; }
     if (t.t === "k") { var k = D.peta.KOTA.stasiun[t.id]; letakTip(e, "<b>" + esc(k.ev + " · " + k.kode) + "</b> " + esc(k.nama) + "<br>" + k.dok.length + " dokumen di sini dipakai juga di kota lain"); return; }
-    if (t.t === "l") { hovL = t.id; qa('#jb-svg .e[data-l="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var j = J[t.id]; letakTip(e, "<b>" + esc(j.nama) + "</b><br>" + j.stops.length + " butir · " + j.ev.join(", ")); }
+    if (t.t === "l") { hovL = t.id; qa('#jb-svg .e[data-l="' + t.id + '"]').forEach(function (x) { x.classList.add("hov"); }); var j = J[t.id]; letakTip(e, "<b>" + esc(j.nama) + "</b><br>" + jml(j) + " butir · " + j.ev.join(", ")); }
     else { var rl = ringkasLain(t.id); letakTip(e, "<b>" + esc(D.stasiun[t.id].ev + " · " + kodeTampil(t.id)) + "</b> · " + (SL[t.id] || []).length + " dokumen<br>" + esc(short(judulButir(t.id), 120)) + (rl ? '<br><span class="jb-tip-lain">Juga di: ' + esc(rl) + "</span>" : "") + "<br><i>Klik untuk rinciannya</i>"); }
   }
   function pick(e) {
@@ -727,7 +746,7 @@
   function itemDok(j) { var he = hitungEv(j); return '<button type="button" class="jb-dokitem" data-d="' + j.id + '"><span class="jb-dokitem-nama">' + esc(j.nama) + '</span><span class="jb-dokitem-meta">' + EVS.filter(function (e) { return he[e]; }).map(function (e) { return pilEv(e, he[e]); }).join("") + "</span></button>"; }
   function perTema(list) {
     var g = {}; list.forEach(function (j) { (g[j.tema] = g[j.tema] || []).push(j); });
-    return URUT_TEMA.filter(function (t) { return g[t]; }).map(function (t) { var gk = garisKota(t); return "<h3>" + (gk ? sw(gk.i) : "") + esc(TEMA[t] || t) + ' <span class="jb-redup">' + g[t].length + '</span></h3><div class="jb-daftar-dok">' + g[t].sort(function (a, b) { return b.stops.length - a.stops.length; }).map(itemDok).join("") + "</div>"; }).join("");
+    return URUT_TEMA.filter(function (t) { return g[t]; }).map(function (t) { var gk = garisKota(t); return "<h3>" + (gk ? sw(gk.i) : "") + esc(TEMA[t] || t) + ' <span class="jb-redup">' + g[t].length + '</span></h3><div class="jb-daftar-dok">' + g[t].sort(function (a, b) { return jml(b) - jml(a); }).map(itemDok).join("") + "</div>"; }).join("");
   }
   function panelKota() {
     var K = D.peta.KOTA, sel = S.sel, kb = '<button type="button" class="jb-kembali" data-kembali>← ' + (S.prev ? "Kembali" : "Peta antarkota") + "</button>";
@@ -746,7 +765,7 @@
         "<h3>Berhenti di</h3>" + EVS.filter(function (e) { return byKota[e]; }).map(function (e) {
           return '<div class="jb-henti">' + pilEv(e) + byKota[e].map(function (k) { var st = K.stasiun[k]; return '<button type="button" class="jb-henti-st" data-k="' + esc(k) + '">' + esc(st.kode) + "</button>"; }).join("") + "</div>";
         }).join("") +
-        "<h3>Dokumen</h3><div class=\"jb-daftar-dok\">" + g.dok.map(function (d) { return J[d]; }).sort(function (a, b) { return b.stops.length - a.stops.length; }).map(itemDok).join("") + "</div>";
+        "<h3>Dokumen</h3><div class=\"jb-daftar-dok\">" + g.dok.map(function (d) { return J[d]; }).sort(function (a, b) { return jml(b) - jml(a); }).map(itemDok).join("") + "</div>";
     }
     if (sel && sel.t === "p") {
       var pr = sel.id.split("|"), ls = D.jalur.filter(function (j) { return j.lintas && j.ev.indexOf(pr[0]) >= 0 && j.ev.indexOf(pr[1]) >= 0; });
@@ -781,7 +800,7 @@
     else if (S.sel && S.sel.t === "s") h = halamanButir(S.sel.id, false);
     else {
       var list = S.q ? matches().filter(function (x) { return x.t === "l"; }).map(function (x) { return J[x.id]; }) :
-        D.jalur.filter(function (j) { return S.view === "LINTAS" ? j.lintas : onView(j.id, S.view); }).sort(function (a, b) { return b.stops.length - a.stops.length; });
+        D.jalur.filter(function (j) { return S.view === "LINTAS" ? j.lintas : onView(j.id, S.view); }).sort(function (a, b) { return jml(b) - jml(a); });
       h = (S.view === "LINTAS" ? "<h2>Lintas kegiatan</h2><p>Setiap baris satu dokumen. Angka di lingkaran = jumlah butir yang memakai dokumen itu di kegiatan tersebut.</p>"
         : "<h2>" + S.view + " · " + EVF[S.view] + "</h2><p>Dokumen yang dipakai di minimal dua butir " + S.view + ". Klik jalur atau stasiun di peta, atau pilih dari daftar.</p>") +
         "<h3>" + list.length + ' dokumen</h3><div class="jb-daftar-dok">' + list.map(function (j) { var he = hitungEv(j); return '<button type="button" class="jb-dokitem" data-d="' + j.id + '"><span class="jb-dokitem-nama">' + esc(j.nama) + '</span><span class="jb-dokitem-meta">' + EVS.filter(function (e) { return he[e]; }).map(function (e) { return pilEv(e, he[e]); }).join("") + "</span></button>"; }).join("") + "</div>";

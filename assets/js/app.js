@@ -3078,7 +3078,8 @@
         var c = $$(".ev-centang", el), y = c.filter(function (x) { return x.checked; }), s = $(".oto-semua", el);
         y.forEach(function (x) { var k = x.value.split("|").slice(0, 2).join("|"); if (!lihat[k]) { lihat[k] = 1; n++; } });
         s.checked = y.length > 0; s.indeterminate = y.length > 0 && y.length < c.length;
-        $(".oto-n", el).textContent = y.length === c.length ? c.length + " butir" : y.length + " dari " + c.length;
+        var nl = function (l) { return evJmlButir(l.map(function (x) { return x.value; })); };
+        $(".oto-n", el).textContent = y.length === c.length ? nl(c) + " butir" : nl(y) + " dari " + nl(c);
       });
       kirim.textContent = n ? "Isi " + n + " butir" : "Belum ada yang dicentang"; kirim.disabled = !n;
     };
@@ -3137,17 +3138,18 @@
     });
     return h;
   }
+  function evJmlButir(l) { var u = {}; l.forEach(function (t) { u[typeof t === "string" ? t.split("|").slice(0, 2).join("|") : t.evaluasi + "|" + t.butir] = 1; }); return Object.keys(u).length; }
   function evDokHtml(d, tahun, lewati, berkas, peta, adaUtama) {
     var h = evTujuanDok(d, tahun, lewati, berkas, peta), html = "";
     if (h.isi.length) {
-      html += '<div class="pb-kepala"><p>' + ic("check") + "<span><b>" + h.isi.length + " butir" + (adaUtama ? " lain" : "") + "</b> butuh berkas ini</span></p><button type=\"button\" class=\"tautan-kecil\" data-pb=\"semua\">Hapus centang</button></div>" +
+      html += '<div class="pb-kepala"><p>' + ic("check") + "<span><b>" + evJmlButir(h.isi) + " butir" + (adaUtama ? " lain" : "") + "</b> butuh berkas ini</span></p><button type=\"button\" class=\"tautan-kecil\" data-pb=\"semua\">Hapus centang</button></div>" +
         '<div class="pb-isi">' + EV_URUT.map(function (a) {
           var t = h.isi.filter(function (x) { return evAwalan(x.evaluasi) === a; });
-          return t.length ? '<div class="pb-ev ev-' + a + '"><p><span class="sb-tag">' + esc(evCari(t[0].evaluasi).singkat) + "</span>" + t.length + " butir</p>" + t.map(function (x) { return evBarisCentang(x, true); }).join("") + "</div>" : "";
+          return t.length ? '<div class="pb-ev ev-' + a + '"><p><span class="sb-tag">' + esc(evCari(t[0].evaluasi).singkat) + "</span>" + evJmlButir(t) + " butir</p>" + t.map(function (x) { return evBarisCentang(x, true); }).join("") + "</div>" : "";
         }).join("") + "</div>";
     } else html += '<p class="ev-usul-kosong">' + (adaUtama ? "Tidak ada butir kosong lain yang meminta dokumen ini." : "Semua butir yang meminta dokumen ini sudah ada buktinya.") + "</p>";
-    if (h.cek.length) html += '<details class="pb-lagi"><summary>' + h.cek.length + " butir perlu dicek dulu</summary>" + h.cek.map(function (t) { return evBarisCentang(t, false, t.alasan || "Beda tahun, format, atau cakupan"); }).join("") + "</details>";
-    if (h.ada.length) html += '<details class="pb-lagi"><summary>' + h.ada.length + " butir sudah punya bukti</summary>" + h.ada.map(function (t) { return evBarisCentang(t, false, "Centang kalau mau ditambahkan juga"); }).join("") + "</details>";
+    if (h.cek.length) html += '<details class="pb-lagi"><summary>' + evJmlButir(h.cek) + " butir perlu dicek dulu</summary>" + h.cek.map(function (t) { return evBarisCentang(t, false, t.alasan || "Beda tahun, format, atau cakupan"); }).join("") + "</details>";
+    if (h.ada.length) html += '<details class="pb-lagi"><summary>' + evJmlButir(h.ada) + " butir sudah punya bukti</summary>" + h.ada.map(function (t) { return evBarisCentang(t, false, "Centang kalau mau ditambahkan juga"); }).join("") + "</details>";
     return html;
   }
   function evUsulHtml(q, lewati, berkas, peta, tahun) {
