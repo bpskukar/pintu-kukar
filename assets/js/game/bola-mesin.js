@@ -169,7 +169,7 @@
     function ambil(p, tangan) {
       const u = umpanTerakhir; if (M.milik === p.i) return; const dulu = M.sentuh; lepas(); M.milik = p.i; M.sentuh = p.i; tembakan = null; B.w = 0; B.js = null; p.pegang = tangan ? .001 : 0; if (tangan) { p.lompat = null; }
       if (u) { if (u.s === p.s && u.dari !== p.i) { S[p.s].umpanOk++; M.energi[p.s] = min(3, M.energi[p.s] + .05); } if (u.s === p.s && u.off.indexOf(p.i) >= 0 && M.fase === "main") { umpanTerakhir = null; offside(p); return; } umpanTerakhir = null; } M.lemparBebasOff = false;
-      if (M.kuasa !== p.s) { M.kuasa = p.s; ada("rebut", { p: p.i, dari: dulu }); } p.pikir = .12 + R() * .12 * tk(p.s).lama; p.larian = null;
+      if (M.kuasa !== p.s) { M.kuasa = p.s; ada("rebut", { p: p.i, dari: dulu }); M.kendali.forEach(c => { if (c.s !== p.s) c.ganti = min(c.ganti, .2); }); } p.pikir = .12 + R() * .12 * tk(p.s).lama; p.larian = null;
       const c = M.kendali.filter(a => a.s === p.s); if (c.length && !c.some(a => a.p === p.i)) { const k = c.length === 1 ? c[0] : c.reduce((a, b) => jarak(P[a.p] || p, p) < jarak(P[b.p] || p, p) ? a : b); k.p = p.i; k.isi = 0; k.isiB = 0; }
       if (!tangan && p.niat && p.niat.umur > 0) { const n = p.niat; p.niat = null; perintah(p, n.jenis, n.daya, n.sx, n.sz); }
     }
@@ -307,9 +307,11 @@
     function pilihOtomatis(c, paksa) { const s = c.s, dipakai = M.kendali.filter(q => q !== c).map(q => q.p); if (M.milik >= 0 && P[M.milik].s === s && dipakai.indexOf(M.milik) < 0) { c.p = M.milik; return; } pengejar(); const d = peng[s].filter(q => dipakai.indexOf(q[0].i) < 0); if (!d.length) return; if (paksa || c.p < 0) { c.p = d[0][0].i; return; } const kini = d.find(q => q[0].i === c.p), lain = d.find(q => q[0].i !== c.p); if (lain) c.p = kini && kini[1] < lain[1] - .1 && d[0] === kini ? lain[0].i : lain[0].i; }
     function kendali(c, dt) {
       if (c.p < 0 || P[c.p].keluar || P[c.p].s !== c.s) pilihOtomatis(c, true); const p = P[c.p]; if (!p) return; const baru = c.b & ~c.bl, punya = M.milik === p.i, l = hyp(c.sx, c.sz), kawan = M.milik >= 0 && P[M.milik].s === c.s; c.ganti -= dt;
-      if (baru & T.GANTI && !punya) { pilihOtomatis(c); c.ganti = .5; c.isi = c.isiB = 0; return; }
+      if (baru & T.GANTI && !punya) { pilihOtomatis(c); c.ganti = 2.2; c.isi = c.isiB = 0; return; }
       /* pindah sendiri kalau pemain lain jauh lebih dekat ke bola */
       if (!punya && c.ganti <= 0 && !c.isiB && M.milik < 0 && !B.js && !(umpanTerakhir && umpanTerakhir.s === c.s)) { const d = peng[c.s], k = d.find(q => q[0] === p), a = d[0]; if (a && a[0] !== p && (!k || k[1] - a[1] > .9) && !M.kendali.some(q => q !== c && q.p === a[0].i)) { c.p = a[0].i; c.ganti = .8; return; } }
+      /* lawan memegang bola dan pemain ini tertinggal jauh: pindah ke yang paling dekat, kecuali baru saja diganti sendiri */
+      if (M.milik >= 0 && !kawan && c.ganti <= 0 && !P[M.milik].pegang) { const d = peng[c.s].filter(q => !M.kendali.some(z => z !== c && z.p === q[0].i)), k = d.find(q => q[0] === p), a = d[0]; if (a && a[0] !== p && (!k || k[1] - a[1] > 1.05)) { c.p = a[0].i; c.ganti = 1; c.isi = c.isiB = 0; return; } }
       if (p.kiper && !p.pegang && !punya) { kiper(p, dt); if (l < .3) return; }
       p.lari = c.b & T.LARI && l > .2 && p.stam > .04 ? 1 : 0; const v = l * (p.lari ? maks(p) * (punya ? .94 : 1) : maks(p) * (punya ? .69 : .74)); p.tx = p.x + c.sx * 5; p.tz = p.z + c.sz * 5; p.laju = v; p.muka = null;
       if (punya) { if (p.pegang && p.pegang > 6) { perintah(p, "lambung", .7, M.arah[p.s], 0); return; } const k = perintahManusia(c, dt); if (k) { if (l > .2 && k.jenis !== "tembak") p.hd += selisih(p.hd, Math.atan2(k.sx, k.sz)) * .6; if (k.jenis === "tembak") p.hd += selisih(p.hd, Math.atan2(gawangX(p.s) - p.x, -p.z)) * .75; perintah(p, k.jenis, k.daya, k.sx, k.sz); } else if (o.jurus && baru & T.JURUS) { const d = hyp(gawangX(p.s) - p.x, p.z); if (!(M.energi[p.s] >= 2 && d < 42 && !(c.b & T.LARI && d > 16) && jurusTembak(p))) jurusGiring(p); } p.kebal = max(p.kebal, l < .15 && !p.lari ? 0 : p.kebal); return; }
