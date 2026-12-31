@@ -53,7 +53,7 @@
       const m = c.m * (c.murni ? 1 : (c.jurus ? p.kaliJ : p.kali) * skala * semangat * (p.buff.kuat > 0 ? 1.28 : 1) * q.tahan * (q.buff.tahan > 0 ? .76 : 1)); if (q.st.beku) q.st.beku = 0;
       q.hp = Math.max(M.latihan ? 1 : 0, q.hp - m); q.kena1++; p.kb++; p.tkb = 1; p.dmg += m; p.puncak = Math.max(p.puncak, p.kb); tambahTenaga(p, m * .17); tambahTenaga(q, m * .13); if (M.latihan) q.tPulih = 1.4;
       const dor = c.p || [2, 0], tebal = q.buff.tahan > 0 && !c.berat && !c.jatuh; q.h = -arah; q.tameng = 0;
-      K("kena", { x: (q.x * .65 + p.x * .35) + (c.jauh || c.jurus ? (q.x - p.x) * .35 : 0), y: q.y + (c.y || 1.1), m: Math.round(m), b: c.berat || c.jatuh ? 2 : c.jurus ? 1 : 0, o: p.i, a: arah, c: p.kb });
+      K("kena", { x: (q.x * .65 + p.x * .35) + (c.jauh || c.jurus ? (q.x - p.x) * .35 : 0), y: q.y + (c.y || 1.1), m: Math.round(m), b: c.berat || c.jatuh ? 2 : c.jurus ? 1 : 0, s: c.jurus ? 1 : 0, o: p.i, a: arah, c: p.kb });
       M.henti = Math.max(M.henti, c.ringan ? .02 : c.berat ? .11 : c.jatuh ? .085 : .05);
       if (!tebal) {
         const udara = !tanah(q) || dor[1] > 0 || q.s === "mental"; q.mv = null; q.j = null; q.lama = c.h || .3;

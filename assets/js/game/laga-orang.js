@@ -337,15 +337,24 @@
   /* ---------------- petarung siap pakai ---------------- */
   let gradasi = null;
   function Orang(THREE, d, bu, o) {
-    o = o || {}; const benih = parseInt(L.data.sidik(d.g).slice(0, 5), 36);
+    o = o || {}; const benih = d.n;
     if (!gradasi || gradasi.THREE !== THREE) { const t = new THREE.DataTexture(new Uint8Array([150, 150, 212, 255, 255]), 5, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; gradasi = { THREE: THREE, t: t }; }
     const I = o.induk, geo = I ? I.geo : buatGeometri(THREE, d, bu, o.kostum || 0, benih), baju = I ? I.baju : kain(512, 256, gambarBaju(d, bu), THREE), muka = I ? I.muka.clone() : kain(o.kecil ? 384 : 768, o.kecil ? 256 : 512, gambarWajah(d, bu, benih), THREE);
     muka.repeat.set(1 / 3, 1 / 2);
     const tulang = TULANG.map(t => { const b = new THREE.Bone(); b.name = t[0]; b.position.set(t[2], t[3], t[4]); return b; }); TULANG.forEach((t, i) => { if (t[1] >= 0) tulang[t[1]].add(tulang[i]); });
     const inv = ASAL.map(a => new THREE.Matrix4().makeTranslation(-a[0], -a[1], -a[2])), rangka = new THREE.Skeleton(tulang, inv);
-    const U = { uTepi: { value: new THREE.Color(d.w[2]) }, uKuatTepi: { value: .34 }, uKilat: { value: 0 }, uWarnai: { value: new THREE.Color("#fff") }, uKuatWarna: { value: 0 }, uTebal: { value: .011 }, uGaris: { value: new THREE.Color("#1A1012") }, uHilang: { value: 1 } };
+    const U = { uTepi: { value: new THREE.Color(d.w[2]) }, uKuatTepi: { value: .5 }, uKilat: { value: 0 }, uWarnai: { value: new THREE.Color("#fff") }, uKuatWarna: { value: 0 }, uTebal: { value: .011 }, uGaris: { value: new THREE.Color("#1A1012") }, uHilang: { value: 1 } };
     const mat = new THREE.MeshToonMaterial({ vertexColors: true, map: baju, gradientMap: gradasi.t });
-    mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.fragmentShader = "uniform vec3 uTepi; uniform float uKuatTepi; uniform float uKilat; uniform vec3 uWarnai; uniform float uKuatWarna;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "float tp = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6); outgoingLight += uTepi * smoothstep(.35, .6, tp) * uKuatTepi; outgoingLight = mix(outgoingLight, uWarnai, uKuatWarna); outgoingLight = mix(outgoingLight, vec3(1.), uKilat);\n#include <opaque_fragment>"); };
+    mat.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+      s.vertexShader = "varying vec3 vAsal;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvAsal = position;");
+      s.fragmentShader = "varying vec3 vAsal; uniform vec3 uTepi; uniform float uKuatTepi; uniform float uKilat; uniform vec3 uWarnai; uniform float uKuatWarna;\n" + s.fragmentShader.replace("#include <opaque_fragment>", [
+        "vec3 dasar = max(diffuseColor.rgb, vec3(.004)); float lum0 = dot(dasar, vec3(.333)), kn = dot(reflectedLight.directDiffuse, vec3(.333)) / lum0;",
+        "outgoingLight = mix(outgoingLight * vec3(.80, .77, 1.0), outgoingLight * 1.04, smoothstep(.34, .52, kn));", /* sisi teduh agak kebiruan */
+        "outgoingLight *= mix(.80, 1.05, smoothstep(.0, 1.25, vAsal.y));",
+        "vec3 vd = normalize(vViewPosition); float tp = pow(1. - clamp(dot(vd, normal), 0., 1.), 2.4), sisi = .45 + .55 * smoothstep(-.25, .75, normal.y * .7 + abs(normal.x) * .5);",
+        "outgoingLight += (uTepi * .55 + .45) * smoothstep(.30, .52, tp) * uKuatTepi * sisi;",
+        "float rb = smoothstep(.10, .02, lum0) * smoothstep(1.42, 1.5, vAsal.y); outgoingLight += vec3(.16, .19, .26) * rb * smoothstep(.09, .0, abs(normal.y - .52 - .05 * sin(vAsal.x * 90.)));", /* kilap rambut */
+        "outgoingLight = mix(outgoingLight, uWarnai, uKuatWarna); outgoingLight = mix(outgoingLight, uTepi * .35 + .9, uKilat);\n#include <opaque_fragment>"].join("\n")); };
     const garis = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
     garis.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = "uniform float uTebal;\n" + s.vertexShader.replace("#include <project_vertex>", "transformed += normalize(objectNormal) * uTebal;\n#include <project_vertex>"); s.fragmentShader = "uniform vec3 uGaris;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = uGaris;\n#include <opaque_fragment>"); };
     const akar = new THREE.Group(), badan = new THREE.Group(); akar.add(badan); badan.add(tulang[0]);
