@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261231d">
-<link rel="stylesheet" href="assets/css/jalur.css?v=20261231d">
+<link rel="stylesheet" href="assets/css/style.css?v=20261231e">
+<link rel="stylesheet" href="assets/css/jalur.css?v=20261231e">
 <script>
   /* tema: ikuti pilihan terakhir, atau pengaturan perangkat */
   (function () { try { var t = localStorage.getItem("pintu-tema"); if (t === "gelap" || t === "terang") document.documentElement.setAttribute("data-theme", t === "gelap" ? "dark" : "light"); } catch (e) {} })();
@@ -254,21 +254,36 @@
           </section>
           <section id="pd-evaluasi">
             <h2>Satu Bukti: bukti dukung evaluasi</h2>
-            <p>Satu berkas sering diminta oleh beberapa evaluasi sekaligus: SK tim, maklumat pelayanan, Renstra, PK, laporan kinerja, sampai notula rapat. Di <b>Satu Bukti</b>, berkas itu cukup diunggah sekali ke Drive kantor, lalu dipasang di semua butir ZI, PEKPPP, PPID, dan SAKIP yang memintanya.</p>
+            <p>Satu berkas sering diminta oleh beberapa evaluasi sekaligus. Di <b>Satu Bukti</b>, berkas itu cukup dipasang sekali: semua butir ZI, PEKPPP, PPID, dan SAKIP yang memintanya langsung tercentang.</p>
             <!-- video-satu-bukti -->
+            <h3>Memasang satu berkas</h3>
+            <ol>
+              <li>Buka menu <b>Satu Bukti</b>, klik <b>Pasang berkas</b>.</li>
+              <li>Ketik nama berkasnya, atau tempel tautan Google Drive-nya. Berkas yang belum ada di Drive perlu diunggah dulu ke Drive kantor.</li>
+              <li>PINTU mengenali jenis dokumennya dari nama berkas, lalu mencentang semua butir yang memintanya. Kalau jenisnya keliru, ganti di pilihan yang tersedia.</li>
+              <li>Hapus centang yang tidak sesuai, lalu klik <b>Pasang di … butir</b>. Salah pasang? Klik <b>Urungkan</b>.</li>
+            </ol>
+            <ul>
+              <li>Bisa juga mulai dari butirnya: klik <b>Pasang</b> di butir itu, dan berkas yang mungkin cocok langsung ditawarkan.</li>
+              <li>Butir yang bertanda <b>perlu dicek</b> tidak dicentang otomatis karena bisa beda tahun, format, atau cakupan.</li>
+              <li>Di hasil pencarian halaman <b>Cari</b>, berkas yang dikenali sebagai bukti dukung punya tombol papan klip untuk langsung memasangnya.</li>
+            </ul>
+            <h3>Isi otomatis</h3>
+            <ul>
+              <li>Kalau berkas untuk butir kosong sudah ada di evaluasi lain, muncul kartu <b>Isi otomatis</b>. Klik, periksa daftarnya, lalu isi semuanya sekaligus.</li>
+              <li>PINTU mencocokkan jenis dokumennya, bukan membaca isi berkasnya. Buka berkasnya kalau ragu.</li>
+            </ul>
+            <h3>Mengganti dan melepas</h3>
+            <ul>
+              <li>Ada versi baru? Klik gambar pensil di berkas lama, pilih penggantinya, dan biarkan <b>Ganti juga di … butir lain</b> tercentang. Semua butir ikut diperbarui.</li>
+              <li>Gambar tempat sampah melepas berkas dari satu butir, atau dari semua butir sekaligus. Berkas aslinya di Drive tidak terhapus.</li>
+              <li>Berkas yang dipasang orang lain hanya bisa diubah oleh pemasangnya atau pengelola PINTU.</li>
+            </ul>
             <h3>Melihat apa yang masih kurang</h3>
             <ul>
-              <li>Buka menu <b>Satu Bukti</b> dan pilih tahunnya. Tiap kartu menunjukkan berapa butir yang sudah ada buktinya.</li>
-              <li><b>Ada bukti</b> berarti berkasnya sudah dipasang untuk dokumen yang diminta. <b>Lewat folder</b> berarti baru ada satu folder untuk seluruh butir, jadi isinya masih perlu dicek. <b>Belum ada</b> berarti kosong.</li>
-              <li>Di dalam evaluasi, pakai saringan <b>Belum ada</b> untuk melihat sisa pekerjaan. Tombol <b>Salin yang belum ada</b> menyiapkan daftarnya untuk dikirim lewat WhatsApp.</li>
-            </ul>
-            <h3>Memasang bukti</h3>
-            <ul>
-              <li>Unggah berkas ke Google Drive kantor, salin tautannya, lalu klik <b>Pasang</b> di butir yang memintanya.</li>
-              <li><b>Sekali pasang untuk banyak butir.</b> Di jendela yang sama, butir lain yang memakai dokumen itu sudah tercentang. Butir yang bertanda <b>perlu dicek</b> tidak dicentang otomatis karena bisa beda tahun atau format. Periksa sebentar, lalu simpan.</li>
-              <li><b>Ada saran.</b> Kalau dokumen yang sama sudah terpasang di evaluasi lain, butir kosong menampilkan sarannya. Klik <b>Pakai</b>.</li>
-              <li>Berkas boleh dilepas kapan saja. Yang dilepas hanya catatannya; berkas aslinya di Drive tidak terhapus.</li>
-              <li>Berkas yang dipasang orang lain hanya bisa diubah oleh pemasangnya atau pengelola PINTU.</li>
+              <li><b>Ada bukti</b> berarti berkasnya sudah dipasang. <b>Lewat folder</b> berarti baru ada satu folder untuk seluruh butir, jadi isinya masih perlu dicek. <b>Belum ada</b> berarti kosong.</li>
+              <li>Di dalam evaluasi, saringan <b>Belum ada</b> menampilkan sisa pekerjaan. Tombol <b>Salin yang belum ada</b> menyiapkan daftarnya untuk WhatsApp.</li>
+              <li>Bagian <b>Kerjakan ini dulu</b> mengurutkan dokumen yang mengisi paling banyak butir kosong.</li>
             </ul>
             <h3>Jalur bukti</h3>
             <ul>
@@ -390,14 +405,15 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="assets/js/config.js?v=20261231d"></script>
-<script src="assets/js/kanal.js?v=20261231d"></script>
-<script src="assets/js/dls.js?v=20261231d"></script>
-<script src="assets/js/evaluasi.js?v=20261231d"></script>
-<script src="assets/js/bersama.js?v=20261231d"></script>
-<script src="assets/js/xlsx-mini.js?v=20261231d"></script>
-<script src="assets/js/jalur.js?v=20261231d"></script>
-<script src="assets/js/cari.js?v=20261231d"></script>
-<script src="assets/js/app.js?v=20261231d"></script>
+<script src="assets/js/config.js?v=20261231e"></script>
+<script src="assets/js/kanal.js?v=20261231e"></script>
+<script src="assets/js/dls.js?v=20261231e"></script>
+<script src="assets/js/evaluasi.js?v=20261231e"></script>
+<script src="assets/js/bersama.js?v=20261231e"></script>
+<script src="assets/js/kenali.js?v=20261231e"></script>
+<script src="assets/js/xlsx-mini.js?v=20261231e"></script>
+<script src="assets/js/jalur.js?v=20261231e"></script>
+<script src="assets/js/cari.js?v=20261231e"></script>
+<script src="assets/js/app.js?v=20261231e"></script>
 </body>
 </html>
