@@ -69,9 +69,10 @@
     /* hologram: papan grafik di belakang orang yang merapal, terbuka dari kiri ke kanan */
     const papanC = {}, papanGeo = new THREE.PlaneGeometry(3.3, 2.2); dibuang.push(papanGeo);
     const HOLO = "uniform sampler2D p; uniform float t,a,k,e; varying vec2 u; void main(){ vec4 c=texture2D(p,u); float s=.93+.07*sin(u.y*210.-t*26.); float tp=smoothstep(.05,.0,abs(u.x-k*1.08))*step(k,.99); c.rgb*=s; gl_FragColor=vec4(c.rgb*e+tp*vec3(1.2),max(c.a*step(u.x,k*1.08),tp*.7)*a); }";
+    const bahanHolo = tx => new THREE.ShaderMaterial({ uniforms: { p: { value: tx }, t: { value: 0 }, a: { value: 1 }, k: { value: 0 }, e: { value: Ps ? 1.12 : 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: HOLO, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     function hologram(f, i, j, bar) {
       const n = o.petarung[i].d.g + j[0]; if (!papanC[n]) { papanC[n] = ST.papan(THREE, j, o.petarung[i].d.w); dibuang.push(papanC[n]); }
-      const m = new THREE.ShaderMaterial({ uniforms: { p: { value: papanC[n] }, t: { value: 0 }, a: { value: 1 }, k: { value: 0 }, e: { value: Ps ? 1.12 : 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: HOLO, transparent: true, depthWrite: false, side: THREE.DoubleSide }), b = new THREE.Mesh(papanGeo, m), h0 = f.h, x0 = f.x - f.h * .8, y0 = Math.max(bar > 1 ? 2.1 : 1.78, f.y + 1.7); b.renderOrder = -1; f.rumus = j[4];
+      const m = bahanHolo(papanC[n]), b = new THREE.Mesh(papanGeo, m), h0 = f.h, x0 = f.x - f.h * .8, y0 = Math.max(bar > 1 ? 2.1 : 1.78, f.y + 1.7); b.renderOrder = -1; f.rumus = j[4];
       tambah(b, bar > 1 ? 2.9 : 2, k => { const q = Math.min(1, k * 5); b.position.set(x0 - h0 * k * .25, y0 + .2 * q, -1.35); b.rotation.y = h0 * .16; b.scale.setScalar((.86 + .14 * q) * (bar > 1 ? 1.24 : .92)); m.uniforms.k.value = Math.min(1, k * 5); m.uniforms.t.value = k * 2.4; m.uniforms.a.value = (1 - halus(.76, 1, k)) * .96; }).b = m;
     }
     /* jejak ayunan tangan dan kaki */
@@ -262,9 +263,17 @@
       const k = 1 - Math.exp(-laju * dt); kx += (x - kx) * k; ky += (y - ky) * k; kz += (z - kz) * k; kt += (ty - kt) * k; tukar += (kl - tukar) * k; guncang = Math.max(0, guncang - dt * 1.5); const g = guncang * guncang * 2.6; cam.position.set(kx + acak(-g, g), ky + acak(-g, g), kz); cam.lookAt(tukar + acak(-g, g) * .5, kt + acak(-g, g) * .5, 0); miring += (mr - miring) * k; if (abs(miring) > .001) cam.rotateZ(miring);
     }
 
+    /* pemanasan: semua efek besar digambar sekali di awal ronde, supaya jurus pertama tidak tersendat */
+    let hangat = 0; function panaskan() {
+      hangat = 1; const contoh = [], tampak = [], uji = m => { const b = new THREE.Mesh(tebasGeo, m); b.position.set(0, -40, 0); b.frustumCulled = false; S.add(b); contoh.push(b); }, buka = b => { if (b) { tampak.push([b, b.visible]); b.visible = true; } };
+      F.forEach((f, i) => { const d = o.petarung[i].d; buka(lingkarSegel(f, i)); buka(f.pt); buka(f.tl); buka(f.uj); buka(f.au); f.or.sj.g.forEach(buka); (f.hantu || []).forEach(k => buka(k.akar)); [d.j1, d.j2, d.j3].forEach((j, n) => { const k = d.g + j[0]; if (!papanC[k]) { papanC[k] = ST.papan(THREE, j, d.w); dibuang.push(papanC[k]); renderer.initTexture(papanC[k]); } if (!n && !i) uji(bahanHolo(papanC[k])); if (j[1] === "sinar" && SINAR2[j[2].gaya]) uji(P.cahaya(SINAR2[j[2].gaya][0], d.w[2], { blending: THREE.NormalBlending, side: THREE.DoubleSide, warna2: d.w[1] })); }); });
+      uji(P.cahaya(TEBAS, "#fff")); uji(P.cahaya(BOLA, "#fff")); uji(P.cahaya(LINGKAR, "#fff")); HURUF.concat(["Σ"]).forEach(t => { const q = tulis(t, "#FFFFFF", { s: .3 }); q.position.set(0, -40, 0); S.add(q); contoh.push(q); }); buka(latar); buka(alas);
+      if (Ps) Ps.gambar(S, cam); else renderer.render(S, cam); tampak.forEach(q => { q[0].visible = q[1]; }); contoh.forEach(b => { S.remove(b); b.material.dispose(); });
+    }
+
     /* ---------- satu bingkai ---------- */
     V.gambar = (l, dt, lembut) => {
-      jamA += dt; A.gerak(jamA);
+      jamA += dt; A.gerak(jamA); if (!hangat) panaskan();
       if (SN && (l.ad || l.fase !== "duel")) selesaiSinema(); if (l.ad && !AD) mulaiAdegan(l.ad, l); else if (!l.ad && AD) bersihAdegan();
       const beku = l.henti > 0 ? .12 : 1;
       l.f.forEach((q, i) => {
