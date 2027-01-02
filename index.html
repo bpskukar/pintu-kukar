@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20270102e">
-<link rel="stylesheet" href="assets/css/jalur.css?v=20270102e">
+<link rel="stylesheet" href="assets/css/style.css?v=20270102f">
+<link rel="stylesheet" href="assets/css/jalur.css?v=20270102f">
 <script>
   /* tema: ikuti pilihan terakhir, atau pengaturan perangkat */
   (function () { try { var t = localStorage.getItem("pintu-tema"); if (t === "gelap" || t === "terang") document.documentElement.setAttribute("data-theme", t === "gelap" ? "dark" : "light"); } catch (e) {} })();
@@ -46,6 +46,7 @@
       <nav class="nav" id="nav" aria-label="Menu utama">
         <a href="#/" data-nav="beranda">Cari</a>
         <a href="#/kategori" data-nav="kategori">Kategori</a>
+        <a href="#/virtual-office" data-nav="main">Virtual Office</a>
         <a href="#/surat" data-nav="surat">Surat Tugas</a>
         <a href="#/evaluasi" data-nav="evaluasi">Satu Bukti</a>
         <a href="#/monev" data-nav="monev">Monev</a>
@@ -56,7 +57,7 @@
       <div class="kepala-aksi">
         <a class="tombol-ikon tautan-luar" id="tautan-satukukar" href="https://sites.google.com/view/satukukar2026" target="_blank" rel="noopener" title="SATU KUKAR 2026" aria-label="Buka SATU KUKAR 2026 di tab baru"><span data-ikon="door"></span></a>
         <a class="tombol-ikon tautan-luar" id="tautan-peta" href="https://s.bps.go.id/PetaFinderKukar" target="_blank" rel="noopener" title="Peta Finder Kukar" aria-label="Buka Peta Finder Kukar di tab baru"><span data-ikon="map"></span></a>
-        <a class="tombol-ikon" id="tautan-main" href="#/main" data-nav="main" title="Main" aria-label="Main: game pegawai"><span data-ikon="gim"></span></a>
+        <a class="tombol-ikon" id="tautan-main" href="#/virtual-office" data-nav="main" title="Virtual Office" aria-label="Virtual Office dan game"><span data-ikon="kantor"></span></a>
         <button class="tombol-ikon kelola-tombol" id="tombol-kelola" type="button" aria-pressed="false" hidden></button>
         <button class="tombol-ikon" id="tombol-tema" type="button" aria-label="Ganti tema terang/gelap"></button>
         <div class="akun-bungkus">
@@ -256,10 +257,10 @@
             <h2>Satu Bukti: bukti dukung evaluasi</h2>
             <p>Satu berkas sering diminta oleh beberapa evaluasi sekaligus. Di <b>Satu Bukti</b>, berkas itu cukup dipasang sekali: semua butir ZI, PEKPPP, PPID, dan SAKIP yang memintanya langsung tercentang.</p>
             <div class="sb-dua">
-              <figure><video class="sb-video" src="assets/video/satu-bukti.mp4?v=20270102e" poster="assets/img/satu-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 1, Satu Bukti, 1 menit 38 detik"></video><figcaption>1. Satu Bukti <span>1:38</span></figcaption></figure>
-              <figure><video class="sb-video" src="assets/video/jalur-bukti.mp4?v=20270102e" poster="assets/img/jalur-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 2, Jalur bukti, 1 menit 56 detik"></video><figcaption>2. Jalur bukti <span>1:56</span></figcaption></figure>
+              <figure><video class="sb-video" src="assets/video/satu-bukti.mp4?v=20270102f" poster="assets/img/satu-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 1, Satu Bukti, 1 menit 38 detik"></video><figcaption>1. Satu Bukti <span>1:38</span></figcaption></figure>
+              <figure><video class="sb-video" src="assets/video/jalur-bukti.mp4?v=20270102f" poster="assets/img/jalur-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 2, Jalur bukti, 1 menit 56 detik"></video><figcaption>2. Jalur bukti <span>1:56</span></figcaption></figure>
             </div>
-            <p class="sb-pdf"><a class="tombol hantu" href="assets/panduan/Panduan_Satu_Bukti_dan_Jalur_Bukti.pdf?v=20270102e" target="_blank" rel="noopener">Buka panduan PDF, 40 halaman</a></p>
+            <p class="sb-pdf"><a class="tombol hantu" href="assets/panduan/Panduan_Satu_Bukti_dan_Jalur_Bukti.pdf?v=20270102f" target="_blank" rel="noopener">Buka panduan PDF, 40 halaman</a></p>
             <h3>Memasang satu berkas</h3>
             <ol>
               <li>Buka menu <b>Satu Bukti</b>, klik <b>Pasang berkas</b>.</li>
@@ -419,15 +420,15 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="assets/js/config.js?v=20270102e"></script>
-<script src="assets/js/kanal.js?v=20270102e"></script>
-<script src="assets/js/dls.js?v=20270102e"></script>
-<script src="assets/js/evaluasi.js?v=20270102e"></script>
-<script src="assets/js/bersama.js?v=20270102e"></script>
-<script src="assets/js/kenali.js?v=20270102e"></script>
-<script src="assets/js/xlsx-mini.js?v=20270102e"></script>
-<script src="assets/js/jalur.js?v=20270102e"></script>
-<script src="assets/js/cari.js?v=20270102e"></script>
-<script src="assets/js/app.js?v=20270102e"></script>
+<script src="assets/js/config.js?v=20270102f"></script>
+<script src="assets/js/kanal.js?v=20270102f"></script>
+<script src="assets/js/dls.js?v=20270102f"></script>
+<script src="assets/js/evaluasi.js?v=20270102f"></script>
+<script src="assets/js/bersama.js?v=20270102f"></script>
+<script src="assets/js/kenali.js?v=20270102f"></script>
+<script src="assets/js/xlsx-mini.js?v=20270102f"></script>
+<script src="assets/js/jalur.js?v=20270102f"></script>
+<script src="assets/js/cari.js?v=20270102f"></script>
+<script src="assets/js/app.js?v=20270102f"></script>
 </body>
 </html>

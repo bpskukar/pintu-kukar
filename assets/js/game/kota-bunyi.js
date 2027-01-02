@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian bunyi: mesin, ban, langkah, pintu,
+   PINTU Kukar — Virtual Office BPS Kukar, bagian bunyi: mesin, ban, langkah, pintu,
    klakson, dan suasana kota. Disintesis di perangkat, tanpa berkas audio.
    Suara mesin = satu putaran ledakan silinder yang diputar sesuai putaran mesin.
    ===================================================================== */

@@ -1,6 +1,6 @@
 /* =====================================================================
    PINTU Kukar — Main: halaman game pegawai dan alat bersama semua game.
-   Dimuat hanya saat halaman #/main dibuka.
+   Dimuat hanya saat halaman #/virtual-office dibuka.
    Tiap game = satu berkas di assets/js/game/<id>.js yang memanggil
      PINTU_GAME.daftarkan("<id>", function mulai(api) { ... })
    Skor disimpan di perangkat masing-masing (localStorage), tidak dikirim.
@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var DAFTAR = [
-    { id: "kota", judul: "Jelajah Kukar", ket: "Kota Tenggarong sebesar aslinya: jalan, sungai, ruko, hotel, dan kantornya mengikuti peta. Jalan kaki, ganti-ganti motor, mobil, atau perahu, kerjakan misi santai, wawancarai responden, masuk ke kantor BPS dan pasar Tangga Arung Square, lalu kumpulkan spanduk angkanya.", lama: "sesukamu", jenis: "Dunia terbuka 3D", warna: "#1E7F4F", tiga: true, rekor: "{n} penemuan", bagian: ["laga-data", "jelajah-data", "jelajah-landmark", "kota-peta", "kota-fasad", "kota-dunia", "kota-mobil", "kota-pasca", "kota-rupa", "kota-isi", "kota-bunyi", "kota-layar", "kota-tempat", "kota-lalin", "bola-data", "kota-dalam"] },
+    { id: "kota", judul: "Virtual Office BPS Kukar", ket: "Kantor BPS Kukar dalam bentuk 3D. Jaga loket PST dan layani tamu dari PINTAR Kukar lewat suara atau tulisan, ngobrol dengan sesama pegawai, lalu keliling Tenggarong naik motor atau mobil sambil mengerjakan misi.", lama: "sesukamu", jenis: "Kantor dan kota 3D, online", warna: "#1E7F4F", tiga: true, rekor: "{n} penemuan", bagian: ["laga-data", "jelajah-data", "jelajah-landmark", "kota-peta", "kota-fasad", "kota-dunia", "kota-mobil", "kota-pasca", "kota-rupa", "kota-isi", "kota-bunyi", "kota-layar", "kota-tempat", "kota-lalin", "bola-data", "kota-dalam", "kota-daring", "kota-obrol"] },
     { id: "bola", judul: "Liga Statistik", ket: "Sepak bola 11 lawan 11 antartim kerja BPS Kukar, pemainnya sesuai SK Tim Kerja 2026. Pilih mode original atau pakai jurus statistik. Lawan komputer, turnamen, berdua di satu laptop, atau online lewat kode room.", lama: "4\u201310 menit", jenis: "Sepak bola 3D", warna: "#1F7A3D", tiga: true, rekor: "{n} kemenangan", bagian: ["laga-data", "bola-data", "laga-stat", "bola-mesin", "bola-orang", "bola-stadion", "bola-tampil", "bola-suara"] },
     { id: "laga", judul: "Adu Jurus", ket: "Duel satu lawan satu antarpegawai dengan jurus statistik, dari kurva normal sampai random forest. Lawan komputer, berdua di satu laptop, atau buat room dan bagikan kodenya untuk main online.", lama: "2\u20133 menit", jenis: "Duel 1 lawan 1", warna: "#B4531A", tiga: true, rekor: "{n} kemenangan", bagian: ["laga-data", "laga-orang", "laga-mesin", "laga-efek", "laga-stat", "laga-adegan", "laga-pasca", "laga-tampil"] },
     { id: "jelajah", judul: "Keliling Kabupaten", ket: "Naik motor santai dari Tenggarong sampai hulu dan pesisir Kukar. Singgah di Mahakam, museum, jembatan, danau, sampai Tabang, dan kumpulkan cap paspornya.", lama: "sesukamu", jenis: "Jalan-jalan 3D", warna: "#1E7F4F", tiga: true, rekor: "{n} tempat dikunjungi", bagian: ["jelajah-data", "jelajah-dunia", "jelajah-landmark", "jelajah-antar"] },
@@ -21,6 +21,7 @@
     url: ["https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "https://unpkg.com/three@0.170.0/build/three.module.min.js"] };
   var pabrik = {}, H = null, wadah = null, aktif = null, tigaJanji = null, muatJanji = {};
   var esc = function (s) { return H.esc(s); }, ic = function (n) { return H.ic(n); };
+  function pulang() { if (H.keluar) location.href = H.keluar; else location.hash = "#/virtual-office"; }
   function info(id) { for (var i = 0; i < DAFTAR.length; i++) if (DAFTAR[i].id === id) return DAFTAR[i]; return null; }
 
   /* ---------------- simpanan di perangkat ---------------- */
@@ -88,7 +89,7 @@
     /* game besar dipecah: bagian pendukung dulu (berurutan), berkas utamanya terakhir */
     var pesan = "Game tidak bisa dimuat. Periksa internet lalu coba lagi.";
     var muat = function (nama, beres) { return new Promise(function (ok, gagal) {
-      var s = document.createElement("script"); s.src = "assets/js/game/" + nama + ".js?v=" + (H.versi || "1");
+      var s = document.createElement("script"); s.src = (H.dasar || "") + "assets/js/game/" + nama + ".js?v=" + (H.versi || "1");
       s.onload = function () { beres() ? ok() : (s.remove(), gagal(new Error(pesan))); };
       s.onerror = function () { s.remove(); gagal(new Error(pesan)); };
       document.head.appendChild(s);
@@ -99,25 +100,45 @@
   }
 
   /* ---------------- halaman daftar game ---------------- */
+  var TAMU_URL = "https://pintar.datakukar.com/virtual-office/";
   function gambarDaftar() {
+    var kartu = function (g) {
+      var r = ambil(g.id, "rekor", 0);
+      return '<a class="gm-kartu" href="#/virtual-office/' + g.id + '" style="--c:' + g.warna + '"><span class="gm-sampul"><img src="assets/img/game/' + g.id + ".svg?v=" + (H.versi || 1) + '" alt="" width="640" height="400"></span>' +
+        '<span class="gm-teks"><small>' + esc(g.jenis) + " \u00b7 " + esc(g.lama) + "</small><b>" + esc(g.judul) + "</b><span>" + esc(g.ketPengguna && !H.peranMin("pengelola") ? g.ketPengguna : g.ket) + "</span>" +
+        '<span class="gm-bawah"><span class="tombol">Main</span>' + (r ? "<em>" + (g.rekor ? esc(g.rekor.replace("{n}", H.angka(r))) : "Rekor " + H.angka(r)) + "</em>" : "") + "</span></span></a>";
+    };
     wadah.innerHTML =
-      '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Main</p>' +
-      '<h1>Main sebentar</h1><p class="kepala-sub">Tujuh game buatan sendiri untuk rehat. Liga Statistik dan Adu Jurus bisa dimainkan berdua dari perangkat masing-masing, dan Beres Arsip sekalian membantu merapikan arsip kantor. Skor tersimpan di perangkat ini saja.</p></div></section>' +
-      '<div class="bungkus isi-halaman"><div class="gm-rak">' + DAFTAR.map(function (g) {
-        var r = ambil(g.id, "rekor", 0);
-        return '<a class="gm-kartu" href="#/main/' + g.id + '" style="--c:' + g.warna + '"><span class="gm-sampul"><img src="assets/img/game/' + g.id + ".svg?v=" + (H.versi || 1) + '" alt="" width="640" height="400"></span>' +
-          '<span class="gm-teks"><small>' + esc(g.jenis) + " \u00b7 " + esc(g.lama) + "</small><b>" + esc(g.judul) + "</b><span>" + esc(g.ketPengguna && !H.peranMin("pengelola") ? g.ketPengguna : g.ket) + "</span>" +
-          '<span class="gm-bawah"><span class="tombol">Main</span>' + (r ? "<em>" + (g.rekor ? esc(g.rekor.replace("{n}", H.angka(r))) : "Rekor " + H.angka(r)) + "</em>" : "") + "</span></span></a>";
-      }).join("") + "</div></div>";
+      '<section class="kepala-halaman"><div class="bungkus"><p class="jejak"><a href="#/">Cari</a><span aria-hidden="true">/</span>Virtual Office</p>' +
+      '<h1>Virtual Office BPS Kukar</h1><p class="kepala-sub">Kantor kita dalam bentuk 3D. Jaga loket PST, layani tamu dari PINTAR Kukar lewat suara atau tulisan, dan ngobrol dengan rekan yang sedang online.</p></div></section>' +
+      '<div class="bungkus isi-halaman"><section class="vo-utama" aria-label="Masuk Virtual Office"><div class="vo-gambar"><img src="assets/img/game/virtual-office.jpg?v=' + (H.versi || 1) + '" alt="Loket PST di kantor BPS Kukar versi 3D" width="1600" height="760"></div><div class="vo-isi">' +
+      '<p class="vo-siaga" role="status"><i></i><span>Memeriksa siapa yang online\u2026</span></p>' +
+      '<p>Di dalamnya ada kantor tiga lantai, pasar Tangga Arung Square, dan Kota Tenggarong yang bisa dikelilingi naik motor, mobil, atau perahu.</p>' +
+      '<div class="vo-tombol"><a class="tombol" href="#/virtual-office/kota">Masuk Virtual Office</a><a class="tombol hantu" href="#/virtual-office/jaga">Jaga loket PST</a></div>' +
+      '<p class="vo-tamu">Tamu masuk tanpa akun lewat PINTAR Kukar. <button type="button" data-salin>Salin tautan tamu</button></p></div></section>' +
+      '<section class="vo-game"><h2>Game di Virtual Office</h2><p>Buat rehat sebentar. Liga Statistik dan Adu Jurus bisa dimainkan berdua dari perangkat masing-masing, dan Beres Arsip sekalian merapikan arsip kantor. Skor tersimpan di perangkat ini saja.</p><div class="gm-rak">' + DAFTAR.filter(function (g) { return g.id !== "kota"; }).map(kartu).join("") + "</div></section></div>";
+    wadah.querySelector("[data-salin]").addEventListener("click", function () { var ok = function () { H.toast("Tautan tamu disalin.", "check"); }, gagal = function () { H.toast(TAMU_URL, "link"); }; if (navigator.clipboard) navigator.clipboard.writeText(TAMU_URL).then(ok, gagal); else gagal(); });
   }
+  /* di halaman ini cukup melihat jumlah yang online, tanpa ikut tercatat hadir */
+  var pantauan = null;
+  function pantau() {
+    if (pantauan || !H.kotaPeriksa) return; var ini = pantauan = { d: null };
+    var s = window.PINTU_KOTA && window.PINTU_KOTA.Daring ? Promise.resolve() : new Promise(function (ok, gagal) { var e = document.createElement("script"); e.src = (H.dasar || "") + "assets/js/game/kota-daring.js?v=" + (H.versi || "1"); e.onload = ok; e.onerror = gagal; document.head.appendChild(e); });
+    s.then(function () {
+      if (pantauan !== ini) return; var d = ini.d = window.PINTU_KOTA.Daring({ tamu: false, lihat: true, host: H, nama: function () { return ""; }, rupa: function () { return 0; } }), e = wadah.querySelector(".vo-siaga"); if (!e) return;
+      var segar = function () { if (!e.isConnected) return; var j = d.petugas ? d.petugas().length : 0, p = d.pegawai ? d.pegawai().length : 0, t = d.tamuLain ? d.tamuLain().length : 0; e.classList.toggle("ada", j > 0); e.querySelector("span").textContent = !d.didukung || d.status === "putus" ? "Status online belum bisa dibaca." : d.status !== "nyala" ? "Memeriksa siapa yang online\u2026" : (j ? (j > 1 ? "Kedua loket PST sedang dijaga. " : "Loket PST sedang dijaga. ") : "Loket PST sedang kosong. ") + (p || t ? [p ? p + " pegawai" : "", t ? t + " tamu" : ""].filter(Boolean).join(" dan ") + " online." : "Belum ada yang online."); };
+      if (d.buka) { ["orang", "pergi", "status"].forEach(function (n) { d.pada(n, segar); }); d.buka(); } segar();
+    }).catch(function () { if (pantauan === ini) pantauan = null; });
+  }
+  function berhentiPantau() { var q = pantauan; pantauan = null; if (q && q.d && q.d.tutup) q.d.tutup(); }
 
   /* ---------------- panggung game ---------------- */
   /* selama game terbuka, halaman PINTU di belakangnya tidak bisa difokus (toast tetap terbaca) */
   function belakang(diam) { Array.prototype.forEach.call(document.querySelectorAll("#aplikasi > header, #aplikasi > main, #aplikasi > footer, #aplikasi > .lompat"), function (e) { e.inert = diam; }); }
   function buka(id) {
-    var g = info(id); if (!g) { location.replace("#/main"); return; }
+    var g = info(id); if (!g) { location.replace("#/virtual-office"); return; }
     var p = document.createElement("div"); p.className = "gm-panggung"; p.tabIndex = -1; p.setAttribute("role", "region"); p.setAttribute("aria-label", "Game " + g.judul); p.style.setProperty("--c", g.warna);
-    p.innerHTML = '<div class="gm-bar"><a class="gm-tbl" href="#/main" aria-label="Kembali ke daftar game">' + ic("left") + "<span>Keluar</span></a><b>" + esc(g.judul) + "</b>" +
+    p.innerHTML = '<div class="gm-bar"><a class="gm-tbl" href="' + esc(H.keluar || "#/virtual-office") + '" aria-label="' + (H.keluar ? "Kembali ke PINTAR Kukar" : "Kembali ke daftar game") + '">' + ic("left") + "<span>Keluar</span></a><b>" + esc(g.judul) + "</b>" +
       '<span class="gm-alat"><button class="gm-tbl" type="button" data-g="bunyi"></button><button class="gm-tbl" type="button" data-g="jeda" aria-label="Jeda" title="Jeda (P)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></span></div>' +
       '<div class="gm-layar" data-layar></div><div class="gm-tutup" data-tutup hidden></div>';
     document.body.appendChild(p); document.documentElement.classList.add("gm-kunci"); belakang(true); p.focus({ preventScroll: true });
@@ -146,7 +167,7 @@
     function jeda(diam) {
       if (S.jeda || S.mati || S.panel || !S.kendali) return; /* belum selesai dimuat: tidak ada yang dijeda */
       S.jeda = true; S.onJeda.forEach(function (f) { f(); });
-      if (!diam) overlay({ judul: "Dijeda", tombol: [{ teks: "Lanjut", utama: true, aksi: lanjut }].concat((S.kendali.menuJeda || []).map(function (q) { return { teks: q.teks, aksi: function () { lanjut(); q.aksi(); } }; }), [{ teks: "Keluar", aksi: function () { location.hash = "#/main"; } }]) });
+      if (!diam) overlay({ judul: "Dijeda", tombol: [{ teks: "Lanjut", utama: true, aksi: lanjut }].concat((S.kendali.menuJeda || []).map(function (q) { return { teks: q.teks, aksi: function () { lanjut(); q.aksi(); } }; }), [{ teks: "Keluar", aksi: pulang }]) });
     }
     function lanjut() { if (!S.jeda) return; S.jeda = false; S.akhir = 0; S.onLanjut.forEach(function (f) { f(); }); }
     pada(p.querySelector('[data-g="jeda"]'), "click", function () { if (S.jeda) { tutupPanel(); lanjut(); } else jeda(); });
@@ -195,7 +216,7 @@
       S.kendali = pabrik[id](api) || {}; S.raf = requestAnimationFrame(putar);
     }).catch(function (e) {
       if (S.mati) return; if (window.console) console.error(e);
-      layar.innerHTML = ""; overlay({ judul: "Game belum bisa dibuka", isi: "<p>" + esc(e.message || "Terjadi kesalahan.") + "</p>", tombol: [{ teks: "Coba lagi", utama: true, aksi: function () { tutup(); if (g.bagian) { delete pabrik[id]; delete muatJanji[id]; } /* bagian yang terpotong ikut diunduh lagi */ buka(id); } }, { teks: "Kembali", aksi: function () { location.hash = "#/main"; } }] });
+      layar.innerHTML = ""; overlay({ judul: "Game belum bisa dibuka", isi: "<p>" + esc(e.message || "Terjadi kesalahan.") + "</p>", tombol: [{ teks: "Coba lagi", utama: true, aksi: function () { tutup(); if (g.bagian) { delete pabrik[id]; delete muatJanji[id]; } /* bagian yang terpotong ikut diunduh lagi */ buka(id); } }, { teks: "Kembali", aksi: pulang }] });
     });
   }
   function tutup() {
@@ -209,10 +230,11 @@
     daftarkan: function (id, mulai) { pabrik[id] = mulai; },
     tampil: function (el, id, host) {
       wadah = el; H = host;
+      if (id === "jaga" || id === "masuk") { H.langsung = id; id = "kota"; }
       if (aktif && aktif.id === id) return; /* data PINTU disegarkan: jangan ulang game yang sedang jalan */
-      var lama = aktif && aktif.id; tutup(); gambarDaftar();
-      if (id) buka(id); else if (lama) { var k = el.querySelector('[href="#/main/' + lama + '"]'); if (k) k.focus({ preventScroll: true }); }
+      var lama = aktif && aktif.id; tutup(); if (!host.tamu && !(pantauan && !id && el.querySelector(".vo-utama"))) { berhentiPantau(); gambarDaftar(); }
+      if (id) { berhentiPantau(); buka(id); return; } if (!host.tamu) pantau(); if (lama) { var k = el.querySelector('[href="#/virtual-office/' + lama + '"]'); if (k) k.focus({ preventScroll: true }); }
     },
-    tutup: tutup
+    tutup: function () { berhentiPantau(); tutup(); }
   };
 })();

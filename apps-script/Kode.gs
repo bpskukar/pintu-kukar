@@ -31,7 +31,7 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20261231o';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20270102f';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
 var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
@@ -158,6 +158,8 @@ function doPost(e) {
       case 'status': return json_(statusPublik_());
       case 'buatAdmin': return json_(buatAdmin_(b));
       case 'masuk': return json_(masuk_(b));
+      /* Virtual Office: tamu PINTAR Kukar memastikan lawan bicaranya pegawai. Hanya menjawab sah atau tidak. */
+      case 'kotaPeriksa': return json_(kotaPeriksa_(b));
     }
     var u = autentikasi_(b);
     switch (b.aksi) {
@@ -186,6 +188,7 @@ function doPost(e) {
       /* Surat tugas: folder bulanan tempat TU mengunggah */
       /* game Adu Jurus: mempertemukan dua pemain lewat kode room */
       case 'duelNama': return json_({ ok: true, pegawai: bacaPengaturan_().pegawaiGame || [] });
+      case 'kotaTiket': return json_(kotaTiket_(b));
       case 'duelBuat': case 'duelMasuk': case 'duelJawab': case 'duelCek': return json_(duel_(u, b));
       case 'suratTugas': return json_(suratTugasData_(!!b.segar && peranCukup_(u, 'pengelola')));
       case 'suratTugasSumber': return json_(denganKunci_(function () { return suratTugasSumber_(u, b); }));
@@ -254,6 +257,29 @@ function duel_(u, b) {
   c.put('duelh:' + kode, String(Date.now()), umur);
   var j = c.get('duelj:' + kode);
   return j ? { ok: true, nama: JSON.parse(j).nama, s: JSON.parse(j).s } : { ok: true };
+}
+
+/* =====================================================================
+   VIRTUAL OFFICE: TANDA PENGENAL PEGAWAI
+   Pegawai yang sudah masuk meminta tanda untuk kunci umum perangkatnya
+   (berlaku 12 jam). Tamu bisa memeriksa tanda itu tanpa akun, tetapi
+   jawabannya hanya sah atau tidak: tanpa nama dan tanpa data apa pun.
+   ===================================================================== */
+function kotaRahasia_() {
+  var p = props_(), r = p.getProperty('KOTA_RAHASIA');
+  if (!r) { r = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('KOTA_RAHASIA', r); }
+  return r;
+}
+function kotaTanda_(k, e, rahasia) { return hex_(Utilities.computeHmacSha256Signature('kota|' + k + '|' + e, rahasia)); }
+function kotaKunciSah_(k) { return typeof k === 'string' && /^[A-Za-z0-9+\/]{87}=$/.test(k); }
+function kotaTiket_(b) {
+  if (!kotaKunciSah_(b.k)) throw new Error('Kunci perangkat tidak terbaca. Muat ulang halaman.');
+  var e = Date.now() + 12 * 3600 * 1000;
+  return { ok: true, e: e, m: kotaTanda_(b.k, e, kotaRahasia_()) };
+}
+function kotaPeriksa_(b) {
+  var d = Array.isArray(b.d) ? b.d.slice(0, 12) : [], r = kotaRahasia_(), kini = Date.now();
+  return { ok: true, h: d.map(function (q) { var e = q ? Number(q.e) : 0; return !!q && kotaKunciSah_(q.k) && e > kini && e < kini + 13 * 3600 * 1000 && /^[0-9a-f]{64}$/.test(String(q.m)) && kotaTanda_(q.k, e, r) === q.m; }) };
 }
 
 /* =====================================================================

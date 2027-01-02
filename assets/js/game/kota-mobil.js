@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian mobil: bodi halus dari penampang,
+   PINTU Kukar — Virtual Office BPS Kukar, bagian mobil: bodi halus dari penampang,
    dengan pintu, kaca, lampu, gril, dan pelat digambar di satu lembar gambar.
    Semua bentuk umum, tanpa merek.
    ===================================================================== */

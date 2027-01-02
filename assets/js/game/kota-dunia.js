@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian dunia: tanah, sungai, jalan, bangunan,
+   PINTU Kukar — Virtual Office BPS Kukar, bagian dunia: tanah, sungai, jalan, bangunan,
    pohon, tiang listrik, jembatan, langit, dan cahaya kota Tenggarong 1:1.
    Dunia dibagi petak 240 m: petak dekat rinci, petak jauh berupa siluet.
    ===================================================================== */

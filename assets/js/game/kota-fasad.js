@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian fasad: gambar dinding, jendela, pintu
+   PINTU Kukar — Virtual Office BPS Kukar, bagian fasad: gambar dinding, jendela, pintu
    toko, atap, papan nama, dan spanduk. Semua dilukis dari kode, tanpa foto.
    Nama toko dan kantor berasal dari OpenStreetMap; tanpa logo merek.
    ===================================================================== */
