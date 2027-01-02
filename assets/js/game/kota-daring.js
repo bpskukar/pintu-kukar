@@ -125,12 +125,14 @@
     /* ---------------- buka, masuk, jaga, tutup ---------------- */
     D.buka = async () => {
       if (D.aku || mati) return; D.aku = {}; try { kp = await S.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]); const raw = await S.exportKey("raw", kp.publicKey); D.aku.k = b64(raw); D.aku.id = hexa(await S.digest("SHA-256", raw)).slice(0, 16); } catch (e) { D.didukung = false; return; } if (mati) return;
-      kn = Kanal(D.aku.id, { hadir: hadir, pergi: pergi, siar: (ev, p) => { if (ev === "g") geser(p.a); else if (ev === "p") terimaRahasia(p); }, status: s => { D.status = s; if (s === "nyala") { ulangGerak = performance.now() + 500; } picu("status", s); } }); if (!D.tamu && !o.lihat) ambilTiket();
+      kn = Kanal(D.aku.id, { hadir: hadir, pergi: pergi, siar: (ev, p) => { if (ev === "g") geser(p.a); else if (ev === "p") terimaRahasia(p); }, status: s => { D.status = s; if (s === "nyala") { ulangGerak = performance.now() + 500; } picu("status", s); } }); if (!D.tamu && !o.lihat) ambilTiket(); window.addEventListener("pagehide", tinggalkan); window.addEventListener("pageshow", kembali);
     };
+    /* halaman yang ditinggalkan bisa disimpan hidup-hidup oleh peramban; hadirnya dicabut saat itu juga, dan dibuka segar bila kembali */
+    const tinggalkan = () => { if (D.bicara) akhir("aku"); const k = kn; kn = null; if (k) k.tutup(); }, kembali = e => { if (e.persisted && !mati) location.reload(); };
     async function ambilTiket() { try { const r = await H.kotaTiket(D.aku.k); if (mati) return; if (!r || !r.m) throw new Error("kosong"); tiket = { e: r.e, m: r.m }; D.sah = true; hasil.forEach((v, k) => { if (v === true) D.orang.forEach(q => { if (k.indexOf(q.k + "|") === 0) kirimKe(q.id, { t: "nama", n: nama() }); }); }); pancar(); picu("sah", true); } catch (e) { if (!mati) { picu("sah", false); setTimeout(() => { if (!mati && !D.sah) ambilTiket(); }, 20000); } } }
     D.masuk = () => { masuk = true; lg = null; pancar(); }; D.segar = pancar; D.jaga = n => { D.loket = n; pancar(); picu("loket", n); };
     D.petugas = () => Array.from(D.orang.values()).filter(q => q.j === "p" && q.sah && q.d > 0); D.pegawai = () => Array.from(D.orang.values()).filter(q => q.j === "p" && q.sah); D.tamuLain = () => Array.from(D.orang.values()).filter(q => q.j === "t");
-    D.tutup = () => { if (D.bicara) D.akhiri(); const k = kn; mati = true; clearTimeout(tPeriksa); setTimeout(() => { if (k) k.tutup(); }, 250); kn = null; };
+    D.tutup = () => { if (D.bicara) D.akhiri(); const k = kn; mati = true; window.removeEventListener("pagehide", tinggalkan); window.removeEventListener("pageshow", kembali); clearTimeout(tPeriksa); setTimeout(() => { if (k) k.tutup(); }, 250); kn = null; };
     return D;
   };
 })();
