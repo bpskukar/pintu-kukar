@@ -146,7 +146,7 @@
     function jeda(diam) {
       if (S.jeda || S.mati || S.panel || !S.kendali) return; /* belum selesai dimuat: tidak ada yang dijeda */
       S.jeda = true; S.onJeda.forEach(function (f) { f(); });
-      if (!diam) overlay({ judul: "Dijeda", tombol: [{ teks: "Lanjut", utama: true, aksi: lanjut }, { teks: "Keluar", aksi: function () { location.hash = "#/main"; } }] });
+      if (!diam) overlay({ judul: "Dijeda", tombol: [{ teks: "Lanjut", utama: true, aksi: lanjut }].concat((S.kendali.menuJeda || []).map(function (q) { return { teks: q.teks, aksi: function () { lanjut(); q.aksi(); } }; }), [{ teks: "Keluar", aksi: function () { location.hash = "#/main"; } }]) });
     }
     function lanjut() { if (!S.jeda) return; S.jeda = false; S.akhir = 0; S.onLanjut.forEach(function (f) { f(); }); }
     pada(p.querySelector('[data-g="jeda"]'), "click", function () { if (S.jeda) { tutupPanel(); lanjut(); } else jeda(); });
