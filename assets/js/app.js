@@ -59,6 +59,7 @@
     calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     cycle: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/>',
+    kantor: '<path d="M4 21V5.500L13 3v18M13 8h6.500v13M2.500 21h19M7.500 8.500h2M7.500 12.500h2M7.500 16.500h2M16 12h.01M16 16h.01"/>',
     gim: '<path d="M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.6 2.6 0 0 1-4.5 1.2L15 16H9l-1.7 1.6a2.6 2.6 0 0 1-4.5-1.2L2.1 13A5 5 0 0 1 7 7z"/><path d="M8 10v4M6 12h4M15.5 11h.01M18 13h.01"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     pencil: '<path d="M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>',
@@ -535,7 +536,7 @@
     if (/^#\/persediaan/.test(h)) return { nama: "persediaan", arg: "" };
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
     if (/^#\/dls/.test(h)) return { nama: "dls" };
-    if ((m = h.match(/^#\/main(?:\/([\w-]+))?/))) return { nama: "main", arg: m[1] || "" };
+    if ((m = h.match(/^#\/(?:main|virtual-office)(?:\/([\w-]+))?/))) return { nama: "main", arg: m[1] || "" };
     if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
     if (/^#\/panduan/.test(h)) return { nama: "panduan" };
@@ -1283,6 +1284,8 @@
       pegawaiTambahan: function () { return panggil("duelNama").then(function (r) { return r.pegawai || []; }); },
       simpanPegawaiTambahan: function (daftar) { return panggil("simpanPengaturan", { pengaturan: { pegawaiGame: daftar } }); },
       duel: function (aksi, d) { return /^duel(Buat|Masuk|Jawab|Cek)$/.test(aksi) ? panggil(aksi, d) : Promise.reject(new Error("Aksi tidak dikenal.")); },
+      /* Virtual Office: tanda pengenal supaya tamu tahu lawan bicaranya benar pegawai */
+      kotaTiket: function (k) { return panggil("kotaTiket", { k: k }); }, kotaPeriksa: function (l) { return panggil("kotaPeriksa", { d: l }); },
       simpanLabel: function (d) { return panggil("simpanLabel", d).then(function (res) { terapkanData(res); return res; }); } };
   }
   function renderMain() {
