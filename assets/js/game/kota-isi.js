@@ -66,6 +66,8 @@
   "use strict";
   const J = window.PINTU_KOTA;
   J.KANTOR = {
+    kepala: ["Silakan masuk. Ada yang perlu didiskusikan?", "Data yang baik dimulai dari lapangan yang tertib.", "Terima kasih sudah menjaga mutu datanya."],
+    plh: ["Silakan duduk. Berkasnya taruh di meja saja.", "Jadwal minggu ini sudah tersusun.", "Ada surat yang perlu ditandatangani?"],
     umum: ["Surat tugasnya sudah siap, tinggal diambil.", "Jangan lupa isi buku tamu kalau ada tamu, ya.", "Arsip bulan ini tinggal dua map lagi.", "Kertasnya baru datang, silakan ambil."],
     produksi: ["Ubinan minggu ini tinggal dua plot lagi.", "Panennya maju, jadwal ke lapangan ikut maju.", "Data perikanan sudah masuk semua.", "Bawa timbangan kalau ke sawah, ya."],
     sosial: ["Isian rumah tangga ini perlu dicek sekali lagi.", "Kemarin responden saya ramah sekali.", "Kata kuncinya seminggu yang lalu, jangan lupa.", "Blok sensusnya sudah beres diperbarui."],
