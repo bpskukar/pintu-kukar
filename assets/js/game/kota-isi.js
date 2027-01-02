@@ -61,3 +61,39 @@
   J.CELETUK = { sapa: ["Mau ke mana, Pak?", "Panasnya hari ini, ya.", "Sore ini ke tepian, yuk.", "Sudah makan, kah?", "Petugas BPS, ya? Semangat!", "Kemarin rumah saya baru didata.", "Coba gence ruan di dekat pasar, enak.", "Kalau mau ke Pulau Kumala, lewat jembatan itu.", "Jalannya ramai kalau jam pulang kantor.", "Naik kapal ke seberang juga bisa."], kaget: ["Eh, hati-hati!", "Pelan-pelan, dong!", "Waduh!", "Astaga, kaget saya!", "Lihat jalan, Pak!"], pinjam: ["Mau pinjam? Silakan, hati-hati, ya!", "Boleh, asal dikembalikan.", "Pakai saja, saya mau ngopi dulu.", "Silakan. Bensinnya masih penuh."], klakson: ["Iya, iya, sabar!", "Silakan duluan!", "Berisik!"], tabrak: ["Aduh, penyok!", "Pelan, dong!", "Waduh, mobil saya!"] };
   J.ANGKUT = ["Mau ke {t}, Mas. Jangan ngebut, ya.", "Ke {t}, dong. Saya ditunggu teman.", "Antar ke {t}, ya. Santai saja.", "Tolong ke {t}. Lewat mana saja boleh."];
 })();
+/* ---------------- isi kantor: obrolan pegawai dan pemeriksaan isian ---------------- */
+(function () {
+  "use strict";
+  const J = window.PINTU_KOTA;
+  J.KANTOR = {
+    umum: ["Surat tugasnya sudah siap, tinggal diambil.", "Jangan lupa isi buku tamu kalau ada tamu, ya.", "Arsip bulan ini tinggal dua map lagi.", "Kertasnya baru datang, silakan ambil."],
+    produksi: ["Ubinan minggu ini tinggal dua plot lagi.", "Panennya maju, jadwal ke lapangan ikut maju.", "Data perikanan sudah masuk semua.", "Bawa timbangan kalau ke sawah, ya."],
+    sosial: ["Isian rumah tangga ini perlu dicek sekali lagi.", "Kemarin responden saya ramah sekali.", "Kata kuncinya seminggu yang lalu, jangan lupa.", "Blok sensusnya sudah beres diperbarui."],
+    distribusi: ["Harga cabai naik lagi minggu ini.", "Habis ini saya ke pasar, catat harga.", "Inflasi itu soal rata-rata, bukan satu barang saja.", "Tingkat hunian hotel sudah direkap."],
+    neraca: ["Angka triwulan ini masih direkonsiliasi.", "Tambang tetap penyumbang terbesar PDRB kita.", "Kalau totalnya beda, telusuri dari lapangan usahanya.", "Sebentar, saya cocokkan dulu dua tabel ini."],
+    ipds: ["Entri data sudah delapan puluh persen.", "Skrip validasinya menemukan tiga isian janggal.", "Petanya sudah kuperbarui tadi pagi.", "Simpan dulu, baru kirim."],
+    sektoral: ["Besok pembinaan Desa Cantik di Tenggarong Seberang.", "Dinas sudah kirim metadatanya.", "Satu data itu dimulai dari definisi yang sama.", "Rekomendasi statistiknya tinggal ditandatangani."],
+    diseminasi: ["Semua layanan di sini gratis.", "Mau cari data apa hari ini?", "Publikasinya bisa diunduh juga di situs web."],
+    humas: ["Satu, dua, tiga, senyum!", "Videonya tayang sore ini.", "Infografisnya jangan terlalu ramai, ya."],
+    bebas: ["Rapatnya sebentar saja, kok.", "Sudah minum kopi belum?", "Sore ini olahraga, ikut?", "Terima kasih bantuannya kemarin."],
+    satpam: ["Selamat datang di BPS Kutai Kartanegara.", "Parkirnya sudah rapi, silakan masuk.", "Kalau malam, kantor saya yang jaga."],
+    tamu: ["Saya mau cari data penduduk per kecamatan.", "Pelayanannya cepat, ya.", "Saya mahasiswa, lagi menyusun skripsi."],
+    pedagang: ["Boleh dilihat dulu, Kak.", "Yang ini bahannya adem.", "Baru buka, kasih harga penglaris.", "Pasarnya sekarang bersih, enak jualan."],
+    pengunjung: ["Parkirnya luas, enak.", "Saya mau naik, katanya kulinernya lengkap.", "Anak-anak main di Taman Superhero."],
+    lembur: ["Lembur sebentar, besok tenggatnya.", "Tinggal satu tabel lagi, lalu pulang."]
+  };
+  J.RAPAT = ["Target pencacahan minggu ini tercapai, terima kasih semuanya.", "Dokumen yang janggal dikembalikan ke lapangan paling lambat Kamis.", "Rilis berikutnya tanggal satu, bahan disiapkan dari sekarang.", "Kalau ada kendala di lapangan, laporkan hari itu juga."];
+  /* [judul dokumen, isi yang terbaca, [[pilihan, benar, penjelasan]...]] */
+  J.PERIKSA = [
+    ["Daftar anggota rumah tangga", "Kepala rumah tangga umur 34 tahun. Anak kandung pertama umur 27 tahun. Istri umur 31 tahun. Mana yang perlu ditanyakan ulang?", [["Selisih umur ayah dan anak kandungnya", 1, "Selisihnya cuma 7 tahun. Salah satu umur pasti keliru."], ["Umur istri lebih muda dari suami", 0, "Itu wajar. Yang janggal selisih umur ayah dan anaknya."], ["Tidak ada yang janggal", 0, "Ada: ayah 34 tahun dengan anak kandung 27 tahun."]]],
+    ["Hasil panen padi", "Luas panen 2 hektare. Produksi 90 ton gabah kering. Mana yang perlu dicek?", [["Produksinya, karena 45 ton per hektare", 1, "Hasil per hektare sebesar itu jauh di atas wajar. Mungkin salah satuan."], ["Luasnya, karena sawah selalu lebih dari 5 hektare", 0, "Sawah 2 hektare biasa saja. Hasil per hektarenya yang tidak wajar."], ["Langsung dihapus saja", 0, "Isian tidak dihapus sepihak. Cek ulang ke responden dulu."]]],
+    ["Kegiatan seminggu terakhir", "Bekerja 7 hari, masing-masing 26 jam. Apa tindakanmu?", [["Tanyakan ulang jam kerjanya", 1, "Sehari hanya 24 jam, jadi isian ini tidak mungkin."], ["Bulatkan jadi 24 jam", 0, "Menebak angka merusak data. Tanyakan lagi ke responden."], ["Biarkan, mungkin dia rajin", 0, "Serajin apa pun, sehari tetap 24 jam."]]],
+    ["Pendidikan", "Umur 11 tahun. Ijazah tertinggi yang dimiliki: S1. Apa yang kamu lakukan?", [["Cek umur dan ijazahnya ke responden", 1, "Dua isian ini tidak cocok. Salah satunya keliru."], ["Ganti umurnya jadi 31", 0, "Jangan mengarang. Konfirmasi dulu."], ["Terima saja", 0, "Isian yang tidak konsisten harus diperiksa."]]],
+    ["Jumlah anggota", "Ringkasan menulis 4 orang, tetapi daftar nama berisi 5 baris. Mana langkah yang tepat?", [["Cocokkan lagi dengan responden", 1, "Jumlah dan daftar harus sama. Responden yang tahu siapa yang benar tinggal di sana."], ["Hapus baris terakhir", 0, "Bisa jadi orangnya memang ada. Tanyakan dulu."], ["Ubah ringkasan jadi 5 tanpa bertanya", 0, "Belum tentu. Bisa saja ada yang sudah pindah."]]],
+    ["Hunian hotel", "Kamar tersedia 40. Kamar terjual tadi malam 52. Mana yang janggal?", [["Kamar terjual melebihi kamar tersedia", 1, "Dalam satu malam, kamar terjual tidak bisa melebihi yang tersedia."], ["Hotel punya 40 kamar", 0, "Jumlah itu biasa. Kamar terjualnya yang tidak mungkin."], ["Tidak ada", 0, "Ada: 52 kamar terjual dari 40 kamar."]]],
+    ["Harga eceran", "Cabai rawit minggu lalu Rp60.000 per kilogram. Hari ini tercatat Rp6.000. Apa dugaan pertamamu?", [["Kurang satu angka nol atau salah satuan", 1, "Turun 90 persen dalam seminggu hampir pasti salah tulis atau beda satuan."], ["Panen raya, langsung terima", 0, "Perubahan seekstrem itu perlu dikonfirmasi ke pedagangnya."], ["Pedagangnya berbohong", 0, "Jangan berprasangka. Cek satuan dan penulisannya dulu."]]],
+    ["Pengeluaran makan", "Rumah tangga 6 orang. Pengeluaran makan sebulan Rp150.000. Apa yang ditanyakan?", [["Apakah itu pengeluaran seminggu, dan ada beras hasil sendiri", 1, "Angkanya terlalu kecil untuk sebulan. Mungkin salah rujukan waktu atau ada konsumsi dari hasil sendiri."], ["Tidak perlu ditanya, mereka hemat", 0, "Rp25.000 per orang sebulan tidak masuk akal untuk makan."], ["Ganti jadi Rp1.500.000", 0, "Menebak sama buruknya dengan membiarkan."]]],
+    ["Status perkawinan", "Status: belum kawin. Hubungan dengan kepala rumah tangga: istri. Mana yang benar dilakukan?", [["Tanyakan ulang statusnya", 1, "Status dan hubungannya bertentangan, jadi harus dikonfirmasi."], ["Ubah hubungannya jadi famili lain", 0, "Jangan memilih sendiri mana yang salah."], ["Lewati, tidak penting", 0, "Status perkawinan dipakai di banyak tabel."]]],
+    ["Ternak", "Sapi perah 3 ekor. Produksi susu 900 liter sehari. Apa yang janggal?", [["300 liter per ekor sehari tidak mungkin", 1, "Produksinya terlalu tinggi. Mungkin itu jumlah sebulan."], ["Sapinya terlalu sedikit", 0, "Peternak kecil memang punya beberapa ekor saja."], ["Tidak ada yang janggal", 0, "Coba bagi 900 dengan 3 ekor."]]]
+  ];
+})();
