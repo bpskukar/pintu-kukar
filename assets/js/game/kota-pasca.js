@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian pasca: bayangan celah (AO), pendar
+   PINTU Kukar — Virtual Office BPS Kukar, bagian pasca: bayangan celah (AO), pendar
    lampu (bloom), dan rona akhir. Dipakai di laptop; HP memakai jalur ringan.
    ===================================================================== */
 (function () {

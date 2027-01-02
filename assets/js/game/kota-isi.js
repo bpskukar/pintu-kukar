@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian isi: spanduk angka, naskah wawancara,
+   PINTU Kukar — Virtual Office BPS Kukar, bagian isi: spanduk angka, naskah wawancara,
    dan celetukan warga. Angka berasal dari publikasi BPS Kabupaten Kutai
    Kartanegara (lihat "url" tiap entri); konsepnya mengikuti definisi survei BPS.
    ===================================================================== */

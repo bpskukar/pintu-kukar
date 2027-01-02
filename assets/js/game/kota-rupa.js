@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian rupa: bentuk kendaraan dan orang.
+   PINTU Kukar — Virtual Office BPS Kukar, bagian rupa: bentuk kendaraan dan orang.
    Semua dibuat dari kode. Kendaraan bermoncong ke +z. Satu jenis = satu
    panggilan gambar; warna cat dan baju lewat warna instance.
    ===================================================================== */

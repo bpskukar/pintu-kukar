@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian lalu lintas: lampu merah di simpang
+   PINTU Kukar — Virtual Office BPS Kukar, bagian lalu lintas: lampu merah di simpang
    aslinya, garis henti, zebra cross, zona sekolah, rambu, papan nama jalan,
    dan papan penunjuk arah.
    ===================================================================== */

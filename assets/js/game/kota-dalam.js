@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian dalam gedung: kantor BPS tiga lantai
+   PINTU Kukar — Virtual Office BPS Kukar, bagian dalam gedung: kantor BPS tiga lantai
    dan Tangga Arung Square. Denahnya rancangan, bukan denah asli.
    Pegawai duduk di tim masing-masing; namanya dipasang sesudah masuk PINTU.
    ===================================================================== */

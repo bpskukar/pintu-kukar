@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian peta: kota Tenggarong skala 1:1.
+   PINTU Kukar — Virtual Office BPS Kukar, bagian peta: kota Tenggarong skala 1:1.
    Data jalan, sungai, dan bentuk bangunan: (c) Kontributor OpenStreetMap
    (ODbL 1.0), lihat assets/data/kota-tenggarong.json.
    Satuan meter. x = timur, z = selatan, y = atas. Asal = depan kantor BPS.

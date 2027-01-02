@@ -1,5 +1,5 @@
 /* =====================================================================
-   PINTU Kukar — Jelajah Kukar, bagian tempat: landmark, Tangga Arung Square,
+   PINTU Kukar — Virtual Office BPS Kukar, bagian tempat: landmark, Tangga Arung Square,
    Masjid Agung, spanduk angka di jalan, dan penanda misi.
    ===================================================================== */
 (function () {
@@ -50,7 +50,7 @@
     const tg = darat(700, -860, 11); pasang("tugu", "titik-nol-tenggarong", tg.x, tg.z, hadapJalan(tg), 24); const km = darat(1395, 180, 20); pasang("kumala", "pulau-kumala", km.x, km.z, -PI / 2, 46); const wd = darat(-1060, -1640, 14); pasang("waduk", "waduk-panji", wd.x, wd.z, hadapJalan(wd), 34);
     LM.tugu = { x: tg.x, z: tg.z, y: 0, w: 22, d: 22 }; LM.kumala = { x: km.x, z: km.z, y: 0, w: 42, d: 42 }; LM.waduk = { x: wd.x, z: wd.z, y: 0, w: 26, d: 26 };
 
-    /* daftar tempat yang bisa dikunjungi; faktanya dari data Jelajah Kukar yang sudah bersumber */
+    /* daftar tempat yang bisa dikunjungi; faktanya dari data Keliling Kabupaten yang sudah bersumber */
     const fk = {}; ((window.PINTU_JELAJAH && window.PINTU_JELAJAH.data || {}).tempat || []).forEach(t => { fk[t.id] = t; }); const tambah = (id, x, z, r, ganti) => { const t = fk[id]; if (!t && !ganti) return; S.daftar.push({ id: id, n: ganti ? ganti[0] : t.judulPendek, ringkas: ganti ? ganti[1] : t.ringkas, fakta: ganti ? ganti[2] : t.fakta, sumber: t && !ganti ? t.sumber : [], x: x, z: z, r: r, hormat: t && t.nada === "hormat" }); };
     const jb = n => { const e = P.jembatan.find(q => n.test(q.n)), t = e ? P.titikRuas(e, e.L * .5) : { x: 0, z: 0 }; return t; }; tambah("bps-kukar", 4, 24, 30); tambah("museum-mulawarman", LM.museum.x, LM.museum.z, 60); tambah("kedaton-kutai", LM.kedaton.x, LM.kedaton.z, 46); if (LM["masjid-kayu"]) tambah("masjid-jami", LM["masjid-kayu"].x, LM["masjid-kayu"].z, 40); tambah("planetarium-jagad-raya", LM.planetarium.x, LM.planetarium.z, 38); tambah("titik-nol-tenggarong", tg.x, tg.z, 34); tambah("pulau-kumala", km.x, km.z, 60); { const t = jb(/Repo/); tambah("jembatan-repo-repo", t.x, t.z, 90); } { const t = jb(/Kartanegara/); tambah("jembatan-kukar", t.x, t.z, 130); } tambah("stadion-aji-imbut", 2494, 244, 130); tambah("waduk-panji", wd.x, wd.z, 60);
     if (LM.masjidagung) tambah("masjid-agung", LM.masjidagung.x, LM.masjidagung.z, 62, ["Masjid Agung", "Masjid Agung Sultan Sulaiman, bangunan hijau memanjang dengan tiga kubah bermotif ketupat.", ["Letaknya dekat Kedaton dan Monumen Pancasila, di utara Sungai Tenggarong."]]); tambah("tangga-arung", LM.tas.x + 12, LM.tas.z + 52, 70, ["Tangga Arung Square", "Pasar semimodern dua lantai di Jalan Danau Semayang, resmi dibuka 5 Januari 2026.", ["Ada 703 lapak: lantai satu untuk pakaian, lantai dua untuk kuliner. Di depannya ada parkiran luas dan Taman Superhero."]]); tambah("diskop", -22, 30, 20, ["Dinas Koperasi dan UKM", "Tetangga sebelah kantor BPS Kukar di Jalan Danau Aji No. 99.", ["Gedungnya tiga lantai, putih dengan rangka merah muda."]]);
