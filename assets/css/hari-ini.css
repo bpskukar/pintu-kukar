@@ -1,0 +1,62 @@
+/* =====================================================================
+   PINTU Kukar: bagian "Hari ini" di beranda (assets/js/hari-ini.js)
+   Warna, huruf, dan kotak daftar memakai yang sudah ada di style.css.
+   ===================================================================== */
+.hi { min-width: 0; }
+.hi-kepala { flex-wrap: nowrap; align-items: center; }
+.hi-nama { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-width: 0; }
+.hi-tgl { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hi-alat { display: flex; align-items: center; gap: 12px; flex: none; margin-block: -9px; }
+.hi-baca { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hi-perbarui {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; margin-right: -8px; border: 0; border-radius: 10px;
+  background: none; color: var(--brand-2); font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.hi-perbarui:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hi-perbarui[aria-disabled="true"] { cursor: default; color: var(--ink-2); text-decoration: none; }
+.hi-perbarui[aria-disabled="true"] .ico { animation: putar 1s linear infinite; }
+
+/* satu baris = satu tautan: waktu, tugas, rincian, panah */
+.hi .daftar > li + li, .hi-rangka + .hi-rangka { border-top: 1px solid var(--line); }
+.hi-baris {
+  display: grid; grid-template-columns: 150px minmax(0, 4fr) minmax(0, 7fr) 16px; align-items: baseline; gap: 0 18px;
+  min-height: 48px; padding: 12px 16px 12px 18px; color: var(--ink); text-decoration: none; line-height: 1.5;
+}
+a.hi-baris:hover { background: var(--surface-2); }
+a.hi-baris:hover .hi-tugas { text-decoration: underline; text-underline-offset: 3px; }
+a.hi-baris:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.hi-tugas { font-weight: 600; font-size: 15px; grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
+.hi-ket { display: contents; }
+.hi-waktu { grid-column: 1; grid-row: 1; font-size: 14px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hi-waktu.lewat { color: var(--bad); }
+.hi-waktu.dekat { color: var(--warn); }
+.hi-rinci { grid-column: 3; grid-row: 1; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.hi-baris > .ico { grid-column: 4; grid-row: 1; align-self: center; font-size: 16px; color: var(--muted); }
+
+.hi-kosong { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 18px; min-height: 50px; color: var(--ink-2); }
+.hi-kaki { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding-inline: 18px; margin-top: 4px; }
+.hi-kaki .tautan-panah { min-height: 44px; }
+.hi-gagal { font-size: 13.5px; color: var(--ink-2); padding-block: 8px; }
+
+/* kerangka saat memuat */
+.hi-rangka { align-items: center; }
+.hi-rangka i { display: block; height: 12px; border-radius: 6px; background: var(--surface-3); animation: hi-tenang 1.8s ease-in-out infinite; }
+.hi-rangka i:first-child { width: 78%; }
+.hi-rangka i + i { width: 82%; grid-column: 2 / 4; }
+.hi-rangka:nth-child(even) i + i { width: 64%; }
+@keyframes hi-tenang { 50% { opacity: .5; } }
+
+@media (max-width: 860px) {
+  .hi-baris { grid-template-columns: minmax(0, 1fr) 16px; gap: 1px 8px; min-height: 64px; padding: 10px 12px 10px 16px; }
+  .hi-tugas { grid-column: 1; }
+  .hi-ket { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; grid-column: 1; grid-row: 2; font-size: 13.5px; line-height: 1.45; }
+  .hi-waktu, .hi-rinci { display: inline; font-size: inherit; overflow: visible; }
+  .hi-waktu { margin-right: 6px; }
+  .hi-baris > .ico { grid-column: 2; grid-row: 1 / 3; }
+  .hi-kosong, .hi-kaki { padding-inline: 16px; }
+  .hi-rangka { align-content: center; gap: 10px 12px; }
+  .hi-rangka i:first-child { width: 62%; }
+  .hi-rangka i + i { grid-column: 1; }
+}
+@media (max-width: 560px) { .hi-baca { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hi-rangka i, .hi-perbarui .ico { animation: none !important; } }

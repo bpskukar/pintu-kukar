@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lembar uji coba Virtual Office, satu minggu</title>
+<!-- Lembar cetak A4, satu halaman. Semua gaya ada di berkas ini dan aman dicetak hitam putih. -->
+<style>
+  @page { size: A4 portrait; margin: 9mm 12mm; }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; background: #E9EAE6; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: #111; font: 9.6pt/1.36 "Plus Jakarta Sans", "Segoe UI", Inter, Roboto, Arial, sans-serif; }
+  .lembar { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto 24px; padding: 10mm 12mm; background: #fff; }
+  .alat { width: 210mm; max-width: 100%; margin: 0 auto; padding: 14px 12mm; }
+  .alat button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #14532D; color: #fff; font-family: inherit; font-weight: 700; font-size: 15px; line-height: 1.2; cursor: pointer; }
+  .alat button:focus-visible { outline: 3px solid #14532D; outline-offset: 3px; }
+  h1 { margin: 0; font-size: 17pt; line-height: 1.15; letter-spacing: -.015em; }
+  h2 { margin: 0 0 1mm; font-size: 11pt; line-height: 1.25; }
+  p { margin: 0; }
+  .tujuan { margin-top: 1.2mm; }
+  .isi-tangan { display: flex; flex-wrap: wrap; gap: 1mm 8mm; margin-top: 1.4mm; }
+  .isi-tangan span { flex: 1 1 52mm; display: flex; align-items: flex-end; gap: 2mm; min-height: 6mm; }
+  .isi-tangan span::after { content: ""; flex: 1; border-bottom: .3mm solid #111; }
+  .dua { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 7mm; margin-top: 3mm; }
+  ol { margin: 0; padding-left: 4.6mm; }
+  li { margin-bottom: .5mm; padding-left: .6mm; font-size: 9.1pt; line-height: 1.32; }
+  li::marker { font-weight: 700; }
+  .dulu { margin-top: 1.4mm; font-size: 9.1pt; line-height: 1.32; }
+  .gulir { margin-top: 2.6mm; padding: 0 .3mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.1pt; }
+  th, td { border: .22mm solid #555; text-align: center; vertical-align: middle; padding: 0 1mm; font-weight: 400; }
+  thead th { padding: 1mm; font-weight: 700; line-height: 1.2; background: #EDEDED; }
+  .centang { table-layout: fixed; }
+  .centang thead th:first-child { width: 36mm; text-align: left; padding-left: 2mm; }
+  .centang thead th:nth-child(2) { width: 16mm; }
+  .centang tbody td { height: 5.9mm; }
+  .centang tbody th { text-align: left; padding: 0 2mm; line-height: 1.32; }
+  .centang tbody th b, .centang tbody th span { display: block; }
+  .centang .awal > * { border-top: .55mm solid #111; }
+  .centang tbody tr:last-child > *, .centang tbody tr:nth-child(4n+1) > th { border-bottom: .55mm solid #111; }
+  .yt { color: #555; white-space: nowrap; }
+  .ck::before { content: ""; display: inline-block; width: 2.7mm; height: 2.7mm; margin-right: 1.5mm; border: .28mm solid #111; vertical-align: -.3mm; }
+  .jumlah { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1mm 6mm; margin: .4mm 0 1.8mm; }
+  .jumlah span { display: flex; align-items: flex-end; gap: 1.5mm; min-height: 6mm; font-size: 9.4pt; line-height: 1.2; }
+  .jumlah i { flex: 1; min-width: 8mm; border-bottom: .3mm solid #111; }
+  .berulang { margin: 0 0 2mm; }
+  .akhir { margin-top: 3mm; }
+  .putusan { width: calc(100% - .6mm); margin: 0 .3mm; }
+  .putusan td, .putusan th { text-align: left; padding: .75mm 2mm; }
+  .putusan tbody th { width: 45%; }
+  .putusan td { font-weight: 700; }
+  .kecil { margin-top: 1.4mm; font-size: 8.8pt; line-height: 1.32; }
+  @media (max-width: 700px) {
+    body { font-size: 15px; line-height: 1.5; } .lembar { padding: 20px 16px 28px; } .alat { padding: 14px 16px; } h1 { font-size: 24px; } h2 { font-size: 17px; margin-bottom: 6px; }
+    .dua { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 20px; } ol { padding-left: 22px; } li, .dulu { font-size: 15px; line-height: 1.5; margin-bottom: 5px; }
+    .gulir { overflow-x: auto; margin-top: 20px; } .gulir:focus-visible { outline: 3px solid #14532D; } .centang { min-width: 620px; } table { font-size: 14px; } .centang tbody td { height: 32px; }
+    .jumlah { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 10px 0 14px; } .jumlah span { font-size: 14px; } .akhir { margin-top: 22px; } .putusan td, .putusan th { padding: 8px; } .kecil { font-size: 14px; margin-top: 10px; }
+  }
+  @media print {
+    html { background: none; } .alat { display: none; } .lembar { width: auto; min-height: 0; margin: 0; padding: 0; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .centang tr, .putusan tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="alat"><button type="button" onclick="window.print()">Cetak lembar ini</button></div>
+<main class="lembar">
+  <h1>Uji coba Virtual Office selama seminggu</h1>
+  <p class="tujuan"><b>Tujuan:</b> memastikan loket PST di Virtual Office siap dibuka untuk umum, dengan suara yang tersambung dan jelas dari HP yang memakai data seluler. Pesertanya lima pegawai, bernomor 1 sampai 5.</p>
+  <div class="isi-tangan"><span>Tanggal mulai</span><span>Operator seluler yang dipakai</span></div>
+
+  <div class="dua">
+    <section>
+      <h2>Yang dilakukan tiap hari, 10 menit</h2>
+      <ol>
+        <li>Tamu mematikan Wi-Fi di HP, pindah ruangan, lalu membuka <b>pintar.datakukar.com/virtual-office</b> dan menekan <b>Masuk sebagai tamu</b>.</li>
+        <li>Empat petugas bergantian jaga loket dari laptop, memakai headset: PINTU, Virtual Office, <b>Jaga loket PST</b>.</li>
+        <li>Tiap petugas melayani satu pertanyaan, sekitar dua menit. Bicara dulu, lalu saling kirim satu tulisan.</li>
+        <li>Tekan <b>Akhiri</b>. Tamu memberi nilai, petugas memilih topik dan hasil.</li>
+        <li>Isi satu baris di bawah, lingkari ya atau tidak.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Enam hal yang dicatat</h2>
+      <ol>
+        <li><b>Detik:</b> dari petugas menekan Terima sampai suara terdengar.</li>
+        <li><b>Jelas:</b> saling mendengar tanpa perlu mengulang.</li>
+        <li><b>Putus:</b> berapa kali suara hilang di tengah jalan.</li>
+        <li><b>Tulisan:</b> pesan dari kedua pihak sampai.</li>
+        <li><b>Lancar:</b> gambar di HP tamu tidak tersendat.</li>
+        <li><b>Nilai:</b> nilai tamu muncul di halaman Layanan PST.</li>
+      </ol>
+      <p class="dulu">Sebelum Senin, semua peserta menjalankan <b>Tes suara</b> sekali. Letaknya di menu Pengaturan di dalam Virtual Office.</p>
+    </section>
+  </div>
+
+  <div class="gulir" role="region" aria-label="Lembar centang per hari" tabindex="0"><table class="centang">
+    <thead><tr><th scope="col">Hari</th><th scope="col">Petugas</th><th scope="col">1. Detik</th><th scope="col">2. Jelas</th><th scope="col">3. Putus</th><th scope="col">4. Tulisan</th><th scope="col">5. Lancar</th><th scope="col">6. Nilai</th></tr></thead>
+    <tbody>
+      <tr class="awal"><th scope="rowgroup" rowspan="4"><b>Senin</b><span>Tamu: pegawai 1</span><span class="ck">Wi-Fi HP mati</span><span class="ck">Beda ruangan</span></th><td>2</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>3</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>4</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>5</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr class="awal"><th scope="rowgroup" rowspan="4"><b>Selasa</b><span>Tamu: pegawai 2</span><span class="ck">Wi-Fi HP mati</span><span class="ck">Beda ruangan</span></th><td>1</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>3</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>4</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>5</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr class="awal"><th scope="rowgroup" rowspan="4"><b>Rabu</b><span>Tamu: pegawai 3</span><span class="ck">Wi-Fi HP mati</span><span class="ck">Beda ruangan</span></th><td>1</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>2</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>4</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>5</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr class="awal"><th scope="rowgroup" rowspan="4"><b>Kamis</b><span>Tamu: pegawai 4</span><span class="ck">Wi-Fi HP mati</span><span class="ck">Beda ruangan</span></th><td>1</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>2</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>3</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>5</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr class="awal"><th scope="rowgroup" rowspan="4"><b>Jumat</b><span>Tamu: pegawai 5</span><span class="ck">Wi-Fi HP mati</span><span class="ck">Beda ruangan</span></th><td>1</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>2</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>3</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+      <tr><td>4</td><td></td><td class="yt">ya&ensp;tidak</td><td></td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td><td class="yt">ya&ensp;tidak</td></tr>
+    </tbody>
+  </table></div>
+
+  <section class="akhir">
+    <h2>Keputusan di akhir minggu</h2>
+    <div class="jumlah"><span>Jelas <i></i> dari 20</span><span>Cepat <i></i> dari 20</span><span>Tulisan <i></i> dari 20</span><span>Jumlah putus <i></i></span></div>
+    <div class="isi-tangan berulang"><span>Masalah yang berulang</span></div>
+    <table class="putusan">
+      <thead><tr><th scope="col">Baca dari atas, pakai baris pertama yang cocok</th><th scope="col">Keputusan</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Ada tulisan yang tidak sampai</th><td>Jangan dibuka dulu. Kirim hasil Tes suara ke petugas IT.</td></tr>
+        <tr><th scope="row">Jelas kurang dari 14</th><td>Buka lewat tulisan saja, suara diperbaiki dulu.</td></tr>
+        <tr><th scope="row">Jelas 14 sampai 17, atau cepat kurang dari 18</th><td>Perbaiki masalah yang berulang, lalu uji coba lagi.</td></tr>
+        <tr><th scope="row">Jelas dan cepat, keduanya 18 atau lebih</th><td>Buka untuk umum dan susun jadwal jaga loket.</td></tr>
+      </tbody>
+    </table>
+    <p class="kecil">Cepat berarti tersambung dalam 15 detik. Ambang ini usulan awal, boleh disesuaikan sebelum mulai. Setelah selesai, pengelola menghapus catatan uji coba di halaman Layanan PST supaya tidak ikut terhitung di rekap.</p>
+  </section>
+</main>
+</body>
+</html>

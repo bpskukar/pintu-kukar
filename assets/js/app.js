@@ -179,6 +179,7 @@
   }
   function hapusSesi() {
     try { sessionStorage.removeItem(K_SESI); localStorage.removeItem(K_SESI); } catch (e) { /* abaikan */ }
+    if (window.PINTU_HARI_INI) window.PINTU_HARI_INI.bersihkan();
   }
 
   /* ---------------- panggilan ke Apps Script ---------------- */
@@ -285,6 +286,7 @@
     }
     var s = bacaSesi();
     if (s) { sesi = s; S.saya = { id: s.id, nama: s.nama, peran: s.peran }; bukaAplikasi(); return; }
+    hapusSesi();   /* sudah keluar di tab lain atau lewat 30 hari: cadangan di tab ini ikut dibuang */
     fetch(BACKEND).then(function (r) { return r.json(); }).then(function (st) {
       if (!st.terpasang) {
         tampilGerbang('<h2>Apps Script belum dipasang</h2><p class="gerbang-teks">Buka proyek Apps Script di Gmail kantor, pilih fungsi <b>pasang</b>, lalu klik <b>Jalankan</b> dan izinkan semua akses. Setelah itu muat ulang halaman ini.</p><button class="tombol" type="button" onclick="location.reload()">Muat ulang</button>');
@@ -362,6 +364,7 @@
     if (!sesi) return;
     if (window.PINTU_GAME) window.PINTU_GAME.tutup();
     sesi = null; S.saya = null;
+    tutupDialog();   /* dialog yang masih terbuka membuat form masuk tidak bisa disentuh */
     hapusSesi();
     Gudang.kosongkan();
     formMasuk(pesan || "Sesi berakhir. Silakan masuk lagi.");
@@ -510,12 +513,12 @@
   /* =================================================================
      RUTE
      ================================================================= */
-  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan", "dls", "main"];
+  var TAMPILAN = ["beranda", "kategori", "kategori-semua", "folder", "terbaru", "surat", "evaluasi", "kanal", "monev", "monev-tim", "persediaan", "panduan", "dls", "main", "layanan", "latihan"];
   var rute = { nama: "beranda", arg: "" };
   function tampilkan(nama) {
     var wadah = nama === "monev-dasbor" ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama;
     TAMPILAN.forEach(function (t) { $("#v-" + t).hidden = t !== wadah; });
-    var navNama = nama === "kategori-semua" || nama === "kategori" || nama === "dls" ? "kategori" : (nama === "monev-tim" || nama === "monev-dasbor") ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama === "folder" ? "" : nama;
+    var navNama = nama === "kategori-semua" || nama === "kategori" || nama === "dls" ? "kategori" : (nama === "monev-tim" || nama === "monev-dasbor") ? "monev" : nama === "evaluasi-isi" ? "evaluasi" : nama === "layanan" || nama === "latihan" ? "main" : nama === "folder" ? "" : nama;
     $$("[data-nav]").forEach(function (a) { a.classList.toggle("aktif", a.getAttribute("data-nav") === navNama); });
   }
   function bacaRute() {
@@ -537,6 +540,8 @@
     if (/^#\/kanal/.test(h)) return { nama: "kanal" };
     if (/^#\/dls/.test(h)) return { nama: "dls" };
     if ((m = h.match(/^#\/(?:main|virtual-office)(?:\/([\w-]+))?/))) return { nama: "main", arg: m[1] || "" };
+    if ((m = h.match(/^#\/layanan(?:\/([\w-]+))?/))) return { nama: "layanan", arg: m[1] || "" };
+    if ((m = h.match(/^#\/latihan(?:\/([\w-]+))?/))) return { nama: "latihan", arg: m[1] || "" };
     if (/^#\/surat\/pencairan/.test(h)) return { nama: "surat", arg: "pencairan" };
     if (/^#\/surat/.test(h)) return { nama: "surat" };
     if (/^#\/panduan/.test(h)) return { nama: "panduan" };
@@ -565,6 +570,8 @@
     else if (rute.nama === "kanal") renderKanal();
     else if (rute.nama === "dls") renderDls();
     else if (rute.nama === "main") renderMain();
+    else if (rute.nama === "layanan") renderModul("layanan", "PINTU_LAYANAN", "layanan");
+    else if (rute.nama === "latihan") renderModul("latihan", "PINTU_LATIHAN", "latihan-mitra");
     else if (rute.nama === "surat") renderSuratTugas();
     else if (rute.nama === "monev") renderMonev();
     else if (rute.nama === "monev-dasbor") renderMonev();
@@ -742,6 +749,7 @@
     $("#kategori-beranda").innerHTML = htmlGridKategori(S.kategori.slice(0, 8));
     var t = mesin.terbaru({ batas: 8 });
     $("#terbaru-beranda").innerHTML = t.map(function (it) { return barisBerkas(it); }).join("");
+    if (window.PINTU_HARI_INI && S.saya) window.PINTU_HARI_INI.tampil($("#bagian-hari-ini"), hostModul());
   }
   function htmlGridKategori(daftar) {
     var html = daftar.map(function (k, i) {
@@ -1286,7 +1294,33 @@
       duel: function (aksi, d) { return /^duel(Buat|Masuk|Jawab|Cek)$/.test(aksi) ? panggil(aksi, d) : Promise.reject(new Error("Aksi tidak dikenal.")); },
       /* Virtual Office: tanda pengenal supaya tamu tahu lawan bicaranya benar pegawai */
       kotaTiket: function (k) { return panggil("kotaTiket", { k: k }); }, kotaPeriksa: function (l) { return panggil("kotaPeriksa", { d: l }); },
+      layananCatat: function (d) { return panggil("layananCatat", d); },
       simpanLabel: function (d) { return panggil("simpanLabel", d).then(function (res) { terapkanData(res); return res; }); } };
+  }
+  /* halaman yang berkasnya dimuat saat dibuka: assets/js/<berkas>.js dan assets/css/<berkas>.css */
+  var modulJanji = {};
+  function muatModul(global, berkas) {
+    if (window[global]) return Promise.resolve();
+    if (modulJanji[berkas]) return modulJanji[berkas];
+    modulJanji[berkas] = new Promise(function (ok, gagal) {
+      var l = document.createElement("link"), s = document.createElement("script");
+      l.rel = "stylesheet"; l.href = "assets/css/" + berkas + ".css?v=" + versiSitus(); s.src = "assets/js/" + berkas + ".js?v=" + versiSitus();
+      var css = new Promise(function (selesai) { l.onload = l.onerror = selesai; });
+      s.onload = s.onerror = function () { if (window[global]) return css.then(ok); delete modulJanji[berkas]; s.remove(); l.remove(); gagal(new Error("Halaman ini belum bisa dimuat.")); };
+      document.head.appendChild(l); document.head.appendChild(s);
+    });
+    return modulJanji[berkas];
+  }
+  function hostModul() {
+    return { panggil: panggil, esc: esc, ic: ic, $: $, $$: $$, angka: angka, toast: toast, salin: salin, peranMin: peranMin, get saya() { return S.saya; },
+      bukaDialog: bukaDialog, tutupDialog: tutupDialog, kepalaDlg: kepalaDlg, kakiDlg: kakiDlg, galatForm: galatForm, BULAN: BULAN, BULAN_P: BULAN_P, versi: versiSitus(),
+      evaluasi: function () { return window.PINTU_EVALUASI; } };
+  }
+  function renderModul(nama, global, berkas) {
+    var v = $("#v-" + nama);
+    if (!window[global] && !v.firstChild) v.innerHTML = '<div class="bungkus isi-halaman"><p class="gerbang-muat"><span class="putar" aria-hidden="true"></span>Memuat…</p></div>';
+    muatModul(global, berkas).then(function () { if (rute.nama === nama && S.saya) window[global].tampil(v, hostModul(), rute.arg); })
+      .catch(function (e) { v.innerHTML = '<div class="bungkus isi-halaman"><div class="kosong"><h3>' + esc(e.message) + '</h3><p>Periksa internet lalu coba lagi.</p><p><button class="tombol" type="button">Coba lagi</button></p></div></div>'; $("button", v).onclick = renderRute; });
   }
   function renderMain() {
     var v = $("#v-main"), id = rute.arg;
@@ -1643,13 +1677,26 @@
   function pjMuat(lanjut, segar) {
     if (PJ.muat) return;
     PJ.muat = true; PJ.galat = "";
-    panggil("pencairan", segar ? { segar: true } : {}).then(function (res) { PJ.muat = false; PJ.data = res; lanjut(); },
+    panggil("pencairan", segar ? { segar: true } : {}).then(function (res) { PJ.muat = false; PJ.data = pjBerjalan(res); lanjut(); },
       function (err) {
         PJ.muat = false;
         PJ.galat = (err && err.message) || "Gagal memuat rekap perjalanan dinas.";
         if (/Aksi tidak dikenal/i.test(PJ.galat)) PJ.galat = "Apps Script masih versi lama. Admin perlu menempel Kode.gs terbaru lalu Terapkan → Kelola deployment → Versi baru.";
         lanjut();
       });
+  }
+  /* Tahun anggaran yang sudah lewat tidak bisa dicairkan lagi, jadi perjalanannya tidak ditagih. Rekapnya sendiri tetap utuh di Drive TU. */
+  function pjBerjalan(d) {
+    if (!d || !d.pegawai) return d;
+    var s = d.sumber || {}, th = +String(d.kini || "").slice(0, 4) || new Date().getFullYear(), sisa = 0;
+    var nama = /(?:^|\D)(20\d\d)(?!\d)/.exec(s.nama || ""), thBerkas = nama ? +nama[1] : +String(s.diubah || "").slice(0, 4) || th;
+    d.tutup = 0;
+    d.pegawai.forEach(function (p) {
+      var buka = p.belum.filter(function (x) { return (+String(x.selesai || x.mulai || "").slice(0, 4) || thBerkas) >= th; }), n = p.belum.length - buka.length;
+      d.tutup += n; p.total -= n; p.belum = buka; sisa += buka.length;
+    });
+    d.tahunTutup = !sisa && thBerkas < th ? thBerkas : 0;
+    return d;
   }
   function pjSemuaBelum() { var a = []; ((PJ.data && PJ.data.pegawai) || []).forEach(function (p) { a = a.concat(p.belum); }); return a; }
   function pjTgl(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
@@ -1673,7 +1720,9 @@
     if (!S.saya || !S.saya.nama) return false;
     var a = String(S.saya.nama).split(",")[0].toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
     var b = String(p.nama).toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-    return a.length > 3 && (a === b || b.indexOf(a + " ") === 0 || a.indexOf(b + " ") === 0);
+    /* nama yang sama persis, atau salah satunya lebih pendek asal minimal dua kata: "Budi" saja tidak cukup */
+    var pendek = a.length < b.length ? a : b, panjang = a.length < b.length ? b : a;
+    return a.length > 3 && (a === b || pendek.indexOf(" ") > 0 && panjang.indexOf(pendek + " ") === 0);
   }
   /* baris yang tampil untuk satu pegawai, sesuai saringan bulan + kata kunci */
   function pjBaris(p) {
@@ -1764,6 +1813,15 @@
       return;
     }
     var d = PJ.data, s = d.sumber, peg = d.pegawai || [];
+    if (s && !s.galat && d.tahunTutup) {
+      var thKini = String(d.kini || new Date().getFullYear()).slice(0, 4);
+      v.innerHTML = stKepala("pencairan") + '<div class="bungkus isi-halaman"><div class="kosong"><h3>Tahun anggaran ' + d.tahunTutup + " sudah ditutup</h3><p>Perjalanan dinas " + d.tahunTutup +
+        " yang belum cair tidak bisa dicairkan lagi, jadi tidak ditagih di PINTU. Rekapnya tetap ada di " + '<a href="https://drive.google.com/file/d/' + esc(s.id) + '/view" target="_blank" rel="noopener">' + esc(s.nama || "file TU") + "</a>.</p>" +
+        (peranMin("pengelola")
+          ? "<p>Kalau rekap perjadin " + esc(thKini) + ' dari TU sudah ada, pasang di sini supaya status pencairannya terbaca lagi.</p><p><button class="tombol" type="button" data-aksi="pj-sumber">Pasang rekap ' + esc(thKini) + "</button></p>"
+          : "<p>Status pencairan " + esc(thKini) + " tampil di sini setelah rekap dari TU dipasang pengelola.</p>") + "</div></div>";
+      return;
+    }
     var semua = pjSemuaBelum(), tot = 0, cair = 0, org = 0, lewat = 0, tua = null, tuaX = null, perBulan = {};
     peg.forEach(function (p) { tot += p.total; cair += p.cair; if (p.belum.length) org++; });
     semua.forEach(function (x) {
@@ -1880,13 +1938,13 @@
     var form = $("#f-pjs");
     if (s && s.id) {
       pasangHapus($("#pjs-hapus"), "Yakin berhenti?", function () {
-        return panggil("pencairanSumber", { hapus: true }).then(function (res) { tutupDialog(); PJ.data = res.data; renderRute(); toast("Rekap tidak dipakai lagi", "check"); });
+        return panggil("pencairanSumber", { hapus: true }).then(function (res) { tutupDialog(); PJ.data = pjBerjalan(res.data); renderRute(); toast("Rekap tidak dipakai lagi", "check"); });
       });
     }
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       prosesForm(form, function () {
-        return panggil("pencairanSumber", { berkas: $("#pjs-berkas").value }).then(function (res) { PJ.data = res.data; renderRute(); });
+        return panggil("pencairanSumber", { berkas: $("#pjs-berkas").value }).then(function (res) { PJ.data = pjBerjalan(res.data); renderRute(); });
       }, "File rekap tersimpan");
     });
   }

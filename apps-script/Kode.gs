@@ -31,7 +31,7 @@
    ===================================================================== */
 
 var VERSI = 2;
-var RILIS = '20270102f';   /* penanda rilis Kode.gs, tampil di status publik /exec */
+var RILIS = '20270104a';   /* penanda rilis Kode.gs, tampil di status publik /exec */
 var NAMA_APLIKASI = 'PINTU Kukar';
 var SITUS_URL = 'https://bpskukar.github.io/pintu-kukar/';
 var BATAS_ITEM = 250000;          // pengaman: jumlah berkas maksimum yang didaftar
@@ -52,7 +52,12 @@ var KOLOM = {
   Tim: ['id', 'nama', 'singkat', 'ketua', 'warna', 'urutan', 'aktif'],
   Rencana: ['id', 'tim', 'bulan', 'kegiatan', 'satuan', 'target', 'catatan', 'urutan', 'oleh', 'diubah'],
   Monev: ['id', 'rencana', 'tim', 'bulan', 'minggu', 'realisasi', 'kendala', 'status', 'oleh', 'diubah'],
-  Bukti: ['id', 'evaluasi', 'butir', 'syarat', 'berkas', 'jenis', 'judul', 'url', 'catatan', 'oleh', 'diubah']
+  Bukti: ['id', 'evaluasi', 'butir', 'syarat', 'berkas', 'jenis', 'judul', 'url', 'catatan', 'oleh', 'diubah'],
+  /* rekap layanan PST dari Virtual Office: tanpa nama tamu dan tanpa isi percakapan */
+  Layanan: ['id', 'mulai', 'menit', 'jalur', 'loket', 'petugas', 'topik', 'hasil', 'asal', 'nilai', 'catatan', 'diubah'],
+  /* latihan wawancara mitra: kelas dibuat pegawai, hasil dikirim dari PINTAR Kukar memakai kode kelas */
+  Kelas: ['id', 'nama', 'modul', 'oleh', 'dibuat', 'aktif'],
+  Latihan: ['id', 'waktu', 'kelas', 'nama', 'modul', 'skor', 'benar', 'jumlah', 'menit', 'lemah']
 };
 var PERAN = { pengguna: 1, pengelola: 2, admin: 3 };
 var PENGATURAN_AWAL = {
@@ -160,6 +165,11 @@ function doPost(e) {
       case 'masuk': return json_(masuk_(b));
       /* Virtual Office: tamu PINTAR Kukar memastikan lawan bicaranya pegawai. Hanya menjawab sah atau tidak. */
       case 'kotaPeriksa': return json_(kotaPeriksa_(b));
+      /* tamu memberi nilai untuk layanan yang baru selesai; kodenya hanya diketahui tamu dan petugas itu */
+      case 'layananNilai': return json_(layananNilai_(b));
+      /* latihan wawancara di PINTAR Kukar, dengan kode kelas dari pegawai */
+      case 'latihanKelas': return json_(latihanKelas_(b));
+      case 'latihanSimpan': return json_(latihanSimpan_(b));
     }
     var u = autentikasi_(b);
     switch (b.aksi) {
@@ -189,6 +199,13 @@ function doPost(e) {
       /* game Adu Jurus: mempertemukan dua pemain lewat kode room */
       case 'duelNama': return json_({ ok: true, pegawai: bacaPengaturan_().pegawaiGame || [] });
       case 'kotaTiket': return json_(kotaTiket_(b));
+      case 'hariIni': return json_(hariIni_(u));
+      case 'layanan': return json_(layananData_());
+      case 'layananCatat': return json_(denganKunci_(function () { return layananCatat_(u, b); }));
+      case 'layananHapus': return json_(denganKunci_(function () { return layananHapus_(u, b); }));
+      case 'latihan': return json_(latihanData_());
+      case 'latihanKelasSimpan': return json_(denganKunci_(function () { return latihanKelasSimpan_(u, b); }));
+      case 'latihanHapus': return json_(denganKunci_(function () { return latihanHapus_(u, b); }));
       case 'duelBuat': case 'duelMasuk': case 'duelJawab': case 'duelCek': return json_(duel_(u, b));
       case 'suratTugas': return json_(suratTugasData_(!!b.segar && peranCukup_(u, 'pengelola')));
       case 'suratTugasSumber': return json_(denganKunci_(function () { return suratTugasSumber_(u, b); }));
@@ -280,6 +297,187 @@ function kotaTiket_(b) {
 function kotaPeriksa_(b) {
   var d = Array.isArray(b.d) ? b.d.slice(0, 12) : [], r = kotaRahasia_(), kini = Date.now();
   return { ok: true, h: d.map(function (q) { var e = q ? Number(q.e) : 0; return !!q && kotaKunciSah_(q.k) && e > kini && e < kini + 13 * 3600 * 1000 && /^[0-9a-f]{64}$/.test(String(q.m)) && kotaTanda_(q.k, e, r) === q.m; }) };
+}
+
+/* =====================================================================
+   REKAP LAYANAN PST
+   Petugas loket Virtual Office mencatat satu baris per layanan begitu
+   percakapan selesai. Yang disimpan: waktu, lama, jalur, petugas, topik,
+   hasil, kelompok asal tamu, dan nilai. Nama tamu, kontak, dan isi
+   percakapan tidak pernah dikirim ke sini.
+   ===================================================================== */
+var LAYANAN_JALUR = ['suara', 'tulisan'];
+var LAYANAN_TOPIK = ['Kependudukan', 'Kemiskinan dan sosial', 'Ketenagakerjaan', 'IPM', 'Ekonomi dan PDRB', 'Harga dan inflasi', 'Pertanian', 'Data kecamatan atau desa', 'Konsep dan metodologi', 'Rekomendasi statistik', 'Data mikro', 'Publikasi', 'Lainnya'];
+var LAYANAN_HASIL = ['Terjawab', 'Perlu tindak lanjut', 'Dirujuk ke instansi lain'];
+var LAYANAN_ASAL = ['Pelajar atau mahasiswa', 'Dosen atau peneliti', 'Instansi pemerintah', 'Swasta', 'Media', 'Umum'];
+function layananId_(id) { id = String(id || ''); if (!/^[0-9a-f]{12}$/.test(id)) throw new Error('Kode layanan tidak terbaca.'); return id; }
+function pilihan_(v, daftar) { v = String(v || '').trim(); return daftar.indexOf(v) > -1 ? v : ''; }
+function rapiTeks_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s=+\-@]+/, '').slice(0, n).trim(); }
+/* letak kolom menurut judul di lembar (orang bisa menggeser kolom); judul tidak lengkap: urutan baku */
+function urutanKolom_(sh, nama) {
+  var w = sh.getLastColumn(), h = w ? sh.getRange(1, 1, 1, w).getDisplayValues()[0] : [];
+  return KOLOM[nama].every(function (k) { return h.indexOf(k) > -1; }) ? h : KOLOM[nama];
+}
+function cariBaris_(nama, id) {
+  var sh = ss_().getSheetByName(nama), n = sh && id ? sh.getLastRow() - 1 : 0;
+  if (n < 1) return 0;
+  var k = sh.getRange(2, urutanKolom_(sh, nama).indexOf('id') + 1, n, 1).getDisplayValues();
+  for (var i = n - 1; i >= 0; i--) if (String(k[i][0]) === id) return i + 2;
+  return 0;
+}
+function isiBaris_(nama, baris, isi) {
+  var sh = sheet_(nama), kol = urutanKolom_(sh, nama);
+  Object.keys(isi).forEach(function (k) { var i = kol.indexOf(k); if (i > -1) sh.getRange(baris, i + 1).setNumberFormat('@').setValue(String(isi[k] == null ? '' : isi[k])); });
+}
+function layananData_() {
+  return { ok: true, layanan: baca_('Layanan').slice(-4000), topik: LAYANAN_TOPIK, hasil: LAYANAN_HASIL, asal: LAYANAN_ASAL };
+}
+function layananCatat_(u, b) {
+  var id = layananId_(b.id), baris = cariBaris_('Layanan', id), c = CacheService.getScriptCache(), isi = {};
+  if (b.topik !== undefined) isi.topik = pilihan_(b.topik, LAYANAN_TOPIK);
+  if (b.hasil !== undefined) isi.hasil = pilihan_(b.hasil, LAYANAN_HASIL);
+  if (b.asal !== undefined && pilihan_(b.asal, LAYANAN_ASAL)) isi.asal = pilihan_(b.asal, LAYANAN_ASAL);
+  if (b.catatan !== undefined) isi.catatan = rapiTeks_(b.catatan, 200);
+  isi.diubah = sekarang_();
+  if (baris && Number(b.menit) > 0) { isi.menit = Math.min(600, Math.round(Number(b.menit) * 10) / 10); if (pilihan_(b.jalur, LAYANAN_JALUR)) isi.jalur = pilihan_(b.jalur, LAYANAN_JALUR); }
+  if (baris) { isiBaris_('Layanan', baris, isi); return { ok: true, id: id }; }
+  var ms = Number(b.mulai), kini = Date.now(), n = null;
+  if (!(ms > 0)) throw new Error('Catatan layanan itu sudah dihapus.');
+  if (!(ms > kini - 24 * 3600 * 1000 && ms < kini + 300000)) ms = kini;
+  isi.id = id;
+  isi.mulai = Utilities.formatDate(new Date(ms), zona_(), 'yyyy-MM-dd HH:mm');
+  isi.menit = Math.max(0, Math.min(600, Math.round((Number(b.menit) || 0) * 10) / 10));
+  isi.jalur = pilihan_(b.jalur, LAYANAN_JALUR) || 'tulisan';
+  isi.loket = Number(b.loket) === 2 ? '2' : '1';
+  isi.petugas = rapiTeks_(b.petugas, 60) || u.nama || u.id;
+  tambahBaris_('Layanan', [isi]);
+  SpreadsheetApp.flush();   /* barisnya harus terlihat dulu, baru cari nilai yang sudah masuk; urutan ini yang membuat nilai tidak hilang */
+  try { n = JSON.parse(c.get('nilai:' + id) || 'null'); } catch (e) { /* belum dinilai */ }
+  if (n) isiBaris_('Layanan', cariBaris_('Layanan', id), n.a && !isi.asal ? { nilai: n.n, asal: n.a } : { nilai: n.n });
+  return { ok: true, id: id };
+}
+function layananNilai_(b) {
+  var id = layananId_(b.id), n = Number(b.nilai), a = pilihan_(b.asal, LAYANAN_ASAL), c = CacheService.getScriptCache();
+  if (!(n >= 1 && n <= 5 && n === Math.floor(n))) throw new Error('Pilih nilai 1 sampai 5.');
+  if (c.get('nilai:' + id)) return { ok: true };
+  batasi_('nilai', 10);
+  c.put('nilai:' + id, JSON.stringify({ n: n, a: a }), 3600);   /* 10 per menit x 60 menit = 600 butir, di bawah batas cache 1.000 */
+  if (!cariBaris_('Layanan', id)) return { ok: true };          /* belum dicatat petugas: layananCatat_ yang memasangnya */
+  try { return denganKunci_(function () {
+    var baris = cariBaris_('Layanan', id);
+    if (!baris) return { ok: true };
+    var sh = sheet_('Layanan'), kol = urutanKolom_(sh, 'Layanan'), kini = sh.getRange(baris, 1, 1, kol.length).getDisplayValues()[0], isi = {};
+    if (kini[kol.indexOf('id')] !== id) throw new Error('Server sedang sibuk. Coba lagi sebentar.');   /* barisnya baru saja bergeser */
+    if (!kini[kol.indexOf('nilai')]) isi.nilai = n;
+    if (a && !kini[kol.indexOf('asal')]) isi.asal = a;
+    if (Object.keys(isi).length) isiBaris_('Layanan', baris, isi);
+    return { ok: true };
+  }, 10000); } catch (e) { c.remove('nilai:' + id); throw e; }   /* gagal menulis: tamu harus bisa mengirim lagi */
+}
+function layananHapus_(u, b) {
+  wajibPeran_(u, 'pengelola');
+  var id = layananId_(b.id), baris = cariBaris_('Layanan', id);
+  if (!baris) throw new Error('Catatan layanan itu sudah tidak ada.');
+  sheet_('Layanan').deleteRow(baris);
+  catat_(u.nama, 'Hapus catatan layanan PST', id);
+  return layananData_();
+}
+
+/* =====================================================================
+   LATIHAN WAWANCARA MITRA
+   Pegawai membuat kelas dan membagikan kodenya. Mitra berlatih di PINTAR
+   Kukar tanpa akun; nama dan nilainya masuk ke tab Latihan.
+   ===================================================================== */
+var LATIHAN_MODUL = ['dasar', 'kerja', 'ruta', 'padi'];
+function kodeKelas_() { var h = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', k = ''; for (var i = 0; i < 5; i++) k += h.charAt(Math.floor(Math.random() * h.length)); return k; }
+function kelasCari_(kode) {
+  kode = String(kode || '').trim().toUpperCase();
+  if (!/^[A-Z2-9]{5}$/.test(kode)) throw new Error('Kode kelas terdiri dari 5 huruf atau angka.');
+  /* seluruh daftar kelas disimpan di cache, jadi kode karangan tidak membuka spreadsheet */
+  var d = cacheAmbilBesar_('kelasSemua'), k = null;
+  if (!d) { d = baca_('Kelas').map(function (x) { return { id: x.id, nama: x.nama, modul: x.modul, aktif: x.aktif }; }); cacheTaruhBesar_('kelasSemua', d, 300); }
+  d.forEach(function (x) { if (x.id === kode) k = x; });
+  return k;
+}
+function latihanKelas_(b) {
+  var k = kelasCari_(b.kode);
+  if (!k || !k.aktif) throw new Error('Kode kelas tidak ditemukan atau kelasnya sudah ditutup. Tanyakan lagi ke pegawai BPS yang membagikannya.');
+  return { ok: true, kode: k.id, nama: k.nama, modul: k.modul ? k.modul.split(',') : LATIHAN_MODUL };
+}
+function latihanSimpan_(b) {
+  var k = kelasCari_(b.kode), kirim = /^[0-9a-f]{12}$/.test(String(b.id || '')) ? String(b.id) : '', nama = rapiTeks_(b.nama, 60), modul = pilihan_(b.modul, LATIHAN_MODUL), jml = Math.floor(Number(b.jumlah)), benar = Math.floor(Number(b.benar));
+  if (!k || !k.aktif) throw new Error('Kelas ini sudah ditutup, jadi nilainya tidak tersimpan.');
+  if (nama.length < 3) throw new Error('Tulis nama lengkapmu.');
+  if (!modul || !(jml >= 4 && jml <= 40) || !(benar >= 0 && benar <= jml)) throw new Error('Hasil latihan tidak terbaca.');
+  batasi_('latihan:' + k.id, 60);
+  return denganKunci_(function () {
+    if (cariBaris_('Latihan', kirim)) return { ok: true };   /* kiriman ulang dari HP yang jaringannya putus */
+    var sh = sheet_('Latihan'), m = sh.getLastRow() - 1;
+    if (m > 0 && sh.getRange(2, urutanKolom_(sh, 'Latihan').indexOf('kelas') + 1, m, 1).getDisplayValues().filter(function (x) { return x[0] === k.id; }).length >= 1500) throw new Error('Kelas ini sudah penuh. Minta kode kelas baru.');
+    tambahBaris_('Latihan', [{ id: kirim || idBaru_(), waktu: sekarang_(), kelas: k.id, nama: nama, modul: modul, skor: Math.round(benar * 100 / jml), benar: benar, jumlah: jml,
+      menit: Math.max(0, Math.min(240, Math.round((Number(b.menit) || 0) * 10) / 10)), lemah: (Array.isArray(b.lemah) ? b.lemah : []).map(function (x) { return rapiTeks_(x, 40).replace(/;/g, ','); }).filter(String).slice(0, 8).join('; ') }]);
+    return { ok: true };
+  }, 15000);
+}
+function latihanData_() { return { ok: true, kelas: baca_('Kelas'), hasil: baca_('Latihan').slice(-4000) }; }
+function latihanKelasSimpan_(u, b) {
+  var semua = baca_('Kelas'), id = String(b.id || ''), ada = null, c = CacheService.getScriptCache();
+  semua.forEach(function (x) { if (x.id === id) ada = x; });
+  if (id && !ada) throw new Error('Kelas itu sudah tidak ada.');
+  if (ada) {
+    if (ada.oleh !== u.id) wajibPeran_(u, 'pengelola');
+    if (b.aktif !== undefined) ada.aktif = !!b.aktif;
+    if (b.nama !== undefined) ada.nama = rapiTeks_(b.nama, 80) || ada.nama;
+    isiBaris_('Kelas', cariBaris_('Kelas', id), { nama: ada.nama, aktif: ada.aktif ? 'TRUE' : 'FALSE' });
+  } else {
+    var nama = rapiTeks_(b.nama, 80), modul = (Array.isArray(b.modul) ? b.modul : []).filter(function (m) { return LATIHAN_MODUL.indexOf(m) > -1; });
+    if (nama.length < 3) throw new Error('Beri nama kelas, misalnya Pelatihan Sakernas Februari 2027.');
+    do { id = kodeKelas_(); } while (semua.some(function (x) { return x.id === id; }));
+    tambahBaris_('Kelas', [{ id: id, nama: nama, modul: modul.join(','), oleh: u.id, dibuat: sekarang_(), aktif: 'TRUE' }]);
+    catat_(u.nama, 'Buat kelas latihan', nama + ' (' + id + ')');
+  }
+  SpreadsheetApp.flush(); c.remove('kelasSemua|n');
+  var d = latihanData_(); d.kode = id; return d;
+}
+function latihanHapus_(u, b) {
+  wajibPeran_(u, 'pengelola');
+  var ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(function (x) { return String(x || ''); }).filter(String).slice(0, 200), n = 0;
+  ids.forEach(function (id) { var baris = cariBaris_('Latihan', id); if (baris) { sheet_('Latihan').deleteRow(baris); SpreadsheetApp.flush(); n++; } });
+  if (!n) throw new Error('Hasil latihan itu sudah tidak ada.');
+  catat_(u.nama, 'Hapus hasil latihan', n + ' hasil');
+  return latihanData_();
+}
+
+/* =====================================================================
+   HARI INI: ringkasan urusan satu pegawai untuk beranda PINTU, sekali panggil
+   ===================================================================== */
+function namaInti_(s) { return String(s || '').split(',')[0].toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+/* nama yang sama persis didahulukan; kalau tidak ada, hanya bila tepat satu orang yang mirip dan minimal dua kata sama */
+function cariNama_(a, daftar) {
+  var sama = daftar.filter(function (p) { return namaInti_(p.nama) === a; });
+  if (!sama.length) sama = daftar.filter(function (p) { var b = namaInti_(p.nama), pendek = a.length < b.length ? a : b, panjang = a.length < b.length ? b : a; return pendek.indexOf(' ') > 0 && panjang.indexOf(pendek + ' ') === 0; });
+  return a && sama.length === 1 ? sama[0] : null;
+}
+function hariIni_(u) {
+  var h = { ok: true, kini: Utilities.formatDate(new Date(), zona_(), 'yyyy-MM-dd') }, a = namaInti_(u.nama);
+  function coba(k, fn) { try { h[k] = fn(); } catch (e) { h[k] = null; catatGalat_(e); } }
+  coba('perjadin', function () {
+    var d = pencairanData_(false, true), saya = cariNama_(a, d.pegawai || []);
+    if (d.sumber && d.sumber.galat) throw new Error('Rekap perjadin: ' + d.sumber.galat);
+    return { ada: !!saya, belum: saya ? saya.belum.map(function (x) { return { mulai: x.mulai, selesai: x.selesai, ket: x.ket }; }) : [] };
+  });
+  coba('bukti', function () { var t = {}; baca_('Bukti').forEach(function (x) { t[x.evaluasi + '|' + x.butir + '|' + x.syarat] = 1; }); return Object.keys(t); });
+  coba('monev', function () {
+    var d = monevTimData_(); if (d.galat) throw new Error(d.galat);
+    return d.tim.filter(function (t) { return t.aktif; }).map(function (t) {
+      return { id: t.id, nama: t.nama, kegiatan: t.kegiatan.filter(function (k) { return k.deadline && !(k.target > 0 && k.realisasi >= k.target); }).map(function (k) { return { nama: k.nama, deadline: k.deadline, target: k.target, realisasi: k.realisasi }; }) };
+    });
+  });
+  coba('layanan', function () {
+    var bl = h.kini.slice(0, 7), d = baca_('Layanan').filter(function (x) { return x.mulai.slice(0, 7) === bl; });
+    return { bulan: d.length, tindak: d.filter(function (x) { return x.hasil === 'Perlu tindak lanjut'; }).length, kosong: d.filter(function (x) { return !x.topik; }).length };
+  });
+  return h;
 }
 
 /* =====================================================================
@@ -1005,7 +1203,8 @@ function sheet_(nama, ss) {
 }
 
 function baca_(nama) {
-  var sh = sheet_(nama), kol = KOLOM[nama];
+  var sh = ss_().getSheetByName(nama), kol = KOLOM[nama];
+  if (!sh) return [];   /* tab hanya dibuat saat menulis, di dalam kunci */
   var n = sh.getLastRow() - 1;
   if (n < 1) return [];
   var header = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(String);
@@ -1044,7 +1243,7 @@ function tulis_(nama, daftar) {
 
 function tambahBaris_(nama, daftar) {
   if (!daftar.length) return;
-  var sh = sheet_(nama), kol = KOLOM[nama];
+  var sh = sheet_(nama), kol = urutanKolom_(sh, nama);
   var awal = sh.getLastRow() + 1, perlu = awal + daftar.length - 1;
   if (sh.getMaxRows() < perlu) sh.insertRowsAfter(sh.getMaxRows(), perlu - sh.getMaxRows());
   var rng = sh.getRange(awal, 1, daftar.length, kol.length);
@@ -1543,7 +1742,7 @@ function cacheAmbilBesar_(kunci) {
   } catch (e) { return null; }
 }
 
-function pencairanData_(segar) {
+function pencairanData_(segar, tanpaFolder) {
   var pg = bacaPengaturan_(), st = pg.suratTugas || {}, id = pjIdSumber_(st);
   var kini = Utilities.formatDate(new Date(), zona_(), 'yyyy-MM-dd');
   if (!id) return { ok: true, sumber: null, pegawai: [], kini: kini };
@@ -1572,7 +1771,7 @@ function pencairanData_(segar) {
     if (!data.pegawai.length) data.galat = 'Tidak ada tab pegawai yang dikenali. Tiap tab pegawai perlu kolom Nomor FP dan Realisasi.';
     cacheTaruhBesar_(kunci, data, 21600);
   }
-  pjPasangFolder_(data.pegawai, st);
+  if (!tanpaFolder) pjPasangFolder_(data.pegawai, st);   /* memindai folder Drive: tidak dipakai beranda */
   return { ok: true, kini: kini, pegawai: data.pegawai,
     sumber: { id: id, nama: data.nama, diubah: data.diubah, dibaca: data.dibaca, galat: data.galat || '' } };
 }
@@ -2379,10 +2578,17 @@ function idDrive_(url) {
 }
 function hex_(bytes) { return bytes.map(function (x) { return ('0' + (x & 0xff).toString(16)).slice(-2); }).join(''); }
 
-function denganKunci_(fn) {
+function denganKunci_(fn, ms) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  lock.waitLock(ms || 25000);
+  /* tulisan harus sampai ke lembar sebelum kunci dilepas; kalau tidak, pemegang berikutnya menimpa baris yang sama */
+  try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+}
+/* pembatas untuk aksi tanpa akun: paling banyak n per menit */
+function batasi_(kunci, n) {
+  var c = CacheService.getScriptCache(), k = 'batas:' + kunci + ':' + Math.floor(Date.now() / 60000), i = +(c.get(k) || 0);
+  if (i >= n) throw new Error('Sedang ramai. Coba lagi satu menit lagi.');
+  c.put(k, String(i + 1), 120);
 }
 
 function pesan_(t) { console.log(t); }
@@ -2392,6 +2598,8 @@ function pesanGalat_(err) {
   if (/permission|authoriz|izin/i.test(t) && /Drive|UrlFetch|ScriptApp|Spreadsheet/i.test(t))
     return 'Apps Script belum diberi izin. Buka editor Apps Script, jalankan fungsi pasang, lalu klik Izinkan.';
   if (/Lock|timed out waiting/i.test(t)) return 'Server sedang sibuk. Coba lagi beberapa detik lagi.';
+  /* galat Google memuat id spreadsheet dan jawaban ini dibaca umum; halaman latihan mencoba ulang bila ada kata "coba lagi" */
+  if (/Service [A-Z]\w+|Service invoked|We're sorry|Unexpected error/.test(t)) { console.error(t); return 'Server Google sedang bermasalah. Coba lagi beberapa menit lagi.'; }
   return t;
 }
 

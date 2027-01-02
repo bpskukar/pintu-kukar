@@ -70,7 +70,7 @@ window.PINTU_DLS = {
 
   /* Halaman DLS lain. url "#/..." membuka halaman PINTU sendiri. */
   lainnya: [
-    { nama: "Pelayanan Statistik Terpadu (PST)", ket: "Link layanan, dasbor, dan administrasi PST", ikon: "users", url: "" },
+    { nama: "Pelayanan Statistik Terpadu (PST)", ket: "Rekap layanan PST: jumlah, topik, lama, dan nilai kepuasan", ikon: "users", url: "#/layanan" },
     { nama: "Website BPS Kukar", ket: "Template tabel statistik, popup, dan infografis website", ikon: "globe", url: "" },
     { nama: "Standar Pelayanan & Evaluasi", ket: "Bukti ZI, PEKPPP, dan evaluasi lain", ikon: "shield", url: "#/evaluasi" },
     { nama: "Publikasi BPS Kukar", ket: "Daftar publikasi yang sudah rilis di website", ikon: "book", url: "https://kukarkab.bps.go.id/id/publication" }
