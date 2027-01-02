@@ -1,14 +1,25 @@
 /* PINTU Kukar — halaman Main dan panggung game */
 .gm-rak { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .gm-kartu { display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-/* layar lebar: dua game andalan tampil lebih besar di atas, empat lainnya sejajar di bawahnya */
-@media (min-width: 700px) { .gm-rak { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* layar lebar: satu game utama melebar di atas, dua game andalan di bawahnya, lalu empat sejajar */
+@media (min-width: 700px) {
+  .gm-rak { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gm-kartu:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
+  .gm-kartu:first-child .gm-sampul { aspect-ratio: auto; min-height: 100%; position: relative; }
+  .gm-kartu:first-child .gm-sampul img { position: absolute; inset: 0; }
+  .gm-kartu:first-child .gm-teks { padding: 26px 28px; justify-content: center; min-height: 300px; }
+  .gm-kartu:first-child .gm-teks b { font-size: 32px; letter-spacing: -.02em; }
+  .gm-kartu:first-child .gm-teks > span:not(.gm-bawah) { font-size: 16px; }
+}
 @media (min-width: 1080px) {
   .gm-rak { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .gm-kartu:nth-child(-n+2) { grid-column: span 2; }
-  .gm-kartu:nth-child(-n+2) .gm-teks { padding: 20px 24px 22px; }
-  .gm-kartu:nth-child(-n+2) .gm-teks b { font-size: 26px; }
-  .gm-kartu:nth-child(-n+2) .gm-teks > span:not(.gm-bawah) { font-size: 16px; max-width: 58ch; }
+  .gm-kartu:first-child .gm-teks { min-height: 380px; padding: 32px 36px; }
+  .gm-kartu:first-child .gm-teks b { font-size: 40px; }
+  .gm-kartu:first-child .gm-teks > span:not(.gm-bawah) { font-size: 17px; }
+  .gm-kartu:nth-child(2), .gm-kartu:nth-child(3) { grid-column: span 2; }
+  .gm-kartu:nth-child(2) .gm-teks, .gm-kartu:nth-child(3) .gm-teks { padding: 20px 24px 22px; }
+  .gm-kartu:nth-child(2) .gm-teks b, .gm-kartu:nth-child(3) .gm-teks b { font-size: 26px; }
+  .gm-kartu:nth-child(2) .gm-teks > span:not(.gm-bawah), .gm-kartu:nth-child(3) .gm-teks > span:not(.gm-bawah) { font-size: 16px; max-width: 58ch; }
 }
 .gm-kartu:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--c); }
 .gm-sampul { display: block; aspect-ratio: 16 / 10; background: var(--c); overflow: hidden; }
