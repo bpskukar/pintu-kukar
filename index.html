@@ -13,8 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20270103a">
-<link rel="stylesheet" href="assets/css/jalur.css?v=20270103a">
+<link rel="stylesheet" href="assets/css/style.css?v=20270104a">
+<link rel="stylesheet" href="assets/css/jalur.css?v=20270104a">
+<link rel="stylesheet" href="assets/css/hari-ini.css?v=20270104a">
 <script>
   /* tema: ikuti pilihan terakhir, atau pengaturan perangkat */
   (function () { try { var t = localStorage.getItem("pintu-tema"); if (t === "gelap" || t === "terang") document.documentElement.setAttribute("data-theme", t === "gelap" ? "dark" : "light"); } catch (e) {} })();
@@ -125,6 +126,7 @@
       </section>
 
       <div class="bungkus beranda-isi" id="beranda-isi">
+        <section class="bagian" id="bagian-hari-ini" hidden></section>
         <section class="bagian" id="bagian-pintasan" hidden>
           <div class="bagian-kepala"><h2>Pintasan</h2><div class="bagian-aksi" id="aksi-pintasan"></div></div>
           <div class="pintasan" id="pintasan"></div>
@@ -149,6 +151,8 @@
     <div id="v-kanal" class="tampilan" hidden></div>
     <div id="v-dls" class="tampilan" hidden></div>
     <div id="v-main" class="tampilan" hidden></div>
+    <div id="v-layanan" class="tampilan" hidden></div>
+    <div id="v-latihan" class="tampilan" hidden></div>
     <div id="v-monev" class="tampilan" hidden></div>
     <div id="v-monev-tim" class="tampilan" hidden></div>
     <div id="v-persediaan" class="tampilan" hidden></div>
@@ -170,11 +174,15 @@
           <a href="#pd-folder">Menjelajah folder</a>
           <a href="#pd-kategori">Kategori tim</a>
           <a href="#pd-terbaru">Berkas terbaru</a>
+          <a href="#pd-hariini">Hari ini</a>
           <a href="#pd-surat">Surat tugas</a>
           <a href="#pd-evaluasi">Satu Bukti</a>
           <a href="#pd-kanal">Kanal BPS Kukar</a>
           <a href="#pd-monev">Monev mingguan tim</a>
           <a href="#pd-persediaan">Persediaan &amp; stok barang</a>
+          <a href="#pd-vo">Virtual Office</a>
+          <a href="#pd-layanan">Layanan PST</a>
+          <a href="#pd-latihan">Latihan mitra</a>
           <a href="#pd-kelola">Untuk pengelola</a>
           <a href="#pd-admin">Untuk admin</a>
           <a href="#pd-hp">Pasang di HP</a>
@@ -222,6 +230,24 @@
             <h2>Berkas terbaru</h2>
             <p>Menu <b>Terbaru</b> menampilkan berkas yang baru diubah atau baru ditambahkan, dikelompokkan per hari. Saring per rentang waktu, jenis, atau kategori.</p>
           </section>
+          <section id="pd-hariini">
+            <h2>Hari ini</h2>
+            <p>Bagian <b>Hari ini</b> di beranda berisi urusan yang menunggu dikerjakan, paling banyak enam baris, yang paling mendesak di atas. Klik barisnya untuk langsung membuka halamannya.</p>
+            <h3>Yang ditampilkan</h3>
+            <ul>
+              <li><b>Perjalanan dinas</b> atas nama akun yang sedang masuk dan belum cair, dibaca dari rekap perjadin TU.</li>
+              <li><b>Publikasi</b> yang berkasnya perlu dikirim dalam 14 hari atau sudah lewat. Tenggatnya dihitung mundur dari tanggal rilis tanpa melihat libur nasional, jadi kirim lebih awal kalau ada tanggal merah.</li>
+              <li><b>Monev tim</b>: kegiatan yang lewat tenggat atau jatuh tempo dalam 3 hari.</li>
+              <li><b>Satu Bukti</b>: evaluasi yang paling banyak butir kosongnya.</li>
+              <li><b>Layanan PST</b> bulan ini yang perlu tindak lanjut atau belum diberi topik.</li>
+            </ul>
+            <h3>Memperbarui daftar</h3>
+            <ul>
+              <li>Daftarnya dibaca ulang paling cepat setiap 15 menit. Klik <b>Perbarui</b> untuk membacanya saat itu juga.</li>
+              <li>Kalau ada sumber yang gagal dibaca, namanya ditulis di bawah daftar.</li>
+            </ul>
+            <p class="pd-tip">Perjalanan dinas dicocokkan lewat nama. Kalau tidak pernah muncul padahal ada yang belum cair, samakan nama akun dengan nama di rekap TU. Admin bisa mengubahnya di Akun pegawai.</p>
+          </section>
           <section id="pd-surat">
             <h2>Surat tugas</h2>
             <p>Sejak 2026 surat tugas dan SPD tidak lagi dicetak Tata Usaha. Berkasnya diunggah ke folder bulanan, lalu dicetak sendiri oleh pegawai yang bersangkutan. Menu <b>Surat Tugas</b> adalah tempat tetapnya, jadi tidak perlu lagi menggulir grup WhatsApp mencari link.</p>
@@ -257,10 +283,10 @@
             <h2>Satu Bukti: bukti dukung evaluasi</h2>
             <p>Satu berkas sering diminta oleh beberapa evaluasi sekaligus. Di <b>Satu Bukti</b>, berkas itu cukup dipasang sekali: semua butir ZI, PEKPPP, PPID, dan SAKIP yang memintanya langsung tercentang.</p>
             <div class="sb-dua">
-              <figure><video class="sb-video" src="assets/video/satu-bukti.mp4?v=20270103a" poster="assets/img/satu-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 1, Satu Bukti, 1 menit 38 detik"></video><figcaption>1. Satu Bukti <span>1:38</span></figcaption></figure>
-              <figure><video class="sb-video" src="assets/video/jalur-bukti.mp4?v=20270103a" poster="assets/img/jalur-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 2, Jalur bukti, 1 menit 56 detik"></video><figcaption>2. Jalur bukti <span>1:56</span></figcaption></figure>
+              <figure><video class="sb-video" src="assets/video/satu-bukti.mp4?v=20270104a" poster="assets/img/satu-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 1, Satu Bukti, 1 menit 38 detik"></video><figcaption>1. Satu Bukti <span>1:38</span></figcaption></figure>
+              <figure><video class="sb-video" src="assets/video/jalur-bukti.mp4?v=20270104a" poster="assets/img/jalur-bukti-video.jpg" controls preload="none" playsinline aria-label="Video tutorial bagian 2, Jalur bukti, 1 menit 56 detik"></video><figcaption>2. Jalur bukti <span>1:56</span></figcaption></figure>
             </div>
-            <p class="sb-pdf"><a class="tombol hantu" href="assets/panduan/Panduan_Satu_Bukti_dan_Jalur_Bukti.pdf?v=20270103a" target="_blank" rel="noopener">Buka panduan PDF, 40 halaman</a></p>
+            <p class="sb-pdf"><a class="tombol hantu" href="assets/panduan/Panduan_Satu_Bukti_dan_Jalur_Bukti.pdf?v=20270104a" target="_blank" rel="noopener">Buka panduan PDF, 40 halaman</a></p>
             <h3>Memasang satu berkas</h3>
             <ol>
               <li>Buka menu <b>Satu Bukti</b>, klik <b>Pasang berkas</b>.</li>
@@ -376,6 +402,86 @@
               <li>Data barang, saldo awal, dan barang masuk tetap dikelola di spreadsheet seperti biasa. PINTU tidak mengubah tab STOK BARANG, PEROLEHAN, atau PENGELUARAN.</li>
             </ul>
           </section>
+          <section id="pd-vo">
+            <h2>Virtual Office</h2>
+            <p>Menu <b>Virtual Office</b> membuka kantor BPS Kukar dalam bentuk 3D. Di sini petugas melayani tamu PST dari PINTAR Kukar lewat suara atau tulisan, sesama pegawai bisa mengobrol, dan kotanya bisa dijelajahi.</p>
+            <h3>Menjaga loket</h3>
+            <ol>
+              <li>Pilih <b>Jaga loket PST</b> di layar awal. Kalau sudah di dalam, buka menu <b>Orang</b>, lalu <b>Jaga loket ini</b>.</li>
+              <li>Saat ada tamu, terdengar bunyi dan muncul kotak ajakan. Klik <b>Terima</b>.</li>
+              <li>Bicara lewat mikrofon, tulis pesan, atau keduanya. Pakai headset supaya suara tidak memantul.</li>
+              <li>Selesai melayani, klik <b>Akhiri</b>, lalu pilih topik dan hasilnya di kartu yang muncul.</li>
+            </ol>
+            <h3>Kartu nilai</h3>
+            <ul>
+              <li>Setelah percakapan selesai, tamu melihat kartu nilai 1 sampai 5 dan pilihan kelompok asal. Keduanya boleh dilewati.</li>
+              <li>Nilainya masuk ke catatan layanan yang sama di halaman <b>Layanan PST</b>, tanpa nama tamu.</li>
+            </ul>
+            <h3>Tes suara</h3>
+            <ul>
+              <li>Buka menu (tombol <kbd>O</kbd> di laptop, ikon pengaturan di HP), pilih <b>Pengaturan</b>, lalu klik <b>Mulai tes</b> di bagian <b>Tes suara</b>. Sekitar 15 detik, yang diperiksa mikrofon, speaker, jaringan, dan sambungan ke ruang daring.</li>
+              <li>Ada yang bermasalah? Klik <b>Salin hasil</b> dan kirim ke petugas IT. Isinya tidak memuat nama atau alamat jaringan.</li>
+              <li>Kalau jaringan menutup sambungan langsung, suara otomatis dititipkan lewat server dalam keadaan tersandi. Suaranya sedikit lebih telat. Tulisan tetap bisa dipakai.</li>
+            </ul>
+            <h3>Pergi ke kecamatan lain</h3>
+            <ul>
+              <li>Tekan <kbd>K</kbd> di laptop atau ikon pin di HP untuk membuka <b>Pergi ke</b>. Pilih salah satu dari 20 kecamatan atau Samarinda, di peta atau di daftarnya, lalu langsung tiba. Kendaraan darat dan penumpangnya ikut pindah.</li>
+              <li>Di bawah daftar kecamatan ada tempat yang bisa dituju di wilayah itu, seperti kantor, pasar, atau masjid.</li>
+            </ul>
+            <h3>Data kecamatan</h3>
+            <ul>
+              <li>Tab <b>Data</b> di menu yang sama menampilkan angka resmi kecamatan tempat berada sekarang, lengkap dengan tahun dan sumbernya.</li>
+              <li>Di sebelahnya ada perbandingan 20 kecamatan. Ganti angka yang dibandingkan lewat tombol di atasnya, atau klik nama kecamatan untuk membuka angkanya.</li>
+              <li>Samarinda tidak ikut dibandingkan, karena kota sendiri dan datanya diterbitkan BPS Kota Samarinda.</li>
+            </ul>
+            <p class="pd-tip">Suara dan tulisan tidak direkam dan tidak disimpan. Lembar uji coba seminggu untuk lima pegawai siap dicetak: <a href="assets/panduan/percontohan-vo.html" target="_blank" rel="noopener">buka lembar uji coba</a>.</p>
+          </section>
+          <section id="pd-layanan">
+            <h2>Layanan PST</h2>
+            <p>Halaman <a href="#/layanan">Layanan PST</a> merekap semua layanan di loket Virtual Office, untuk laporan PST dan bukti dukung Zona Integritas.</p>
+            <h3>Yang tercatat sendiri</h3>
+            <ul>
+              <li>Waktu mulai, lama, lewat suara atau tulisan, nomor loket, dan nama petugas.</li>
+              <li>Percakapan di bawah 20 detik yang tidak ada tulisannya tidak dicatat, karena biasanya salah tekan.</li>
+              <li>Internet putus di tengah layanan? Catatannya disimpan dulu di perangkat petugas dan dikirim ulang saat Virtual Office tersambung lagi.</li>
+            </ul>
+            <h3>Melengkapi catatan</h3>
+            <ol>
+              <li>Cara tercepat: pilih topik dan hasil di kartu yang muncul begitu layanan selesai. Pilihannya langsung tersimpan.</li>
+              <li>Kalau terlewat, buka halaman Layanan PST, pilih saringan <b>Perlu dilengkapi</b>, lalu klik <b>Lengkapi satu per satu</b>.</li>
+              <li>Pilih <b>Perlu tindak lanjut</b> kalau jawabannya menyusul, dan tulis apa yang ditunggu di kolom catatan. Ganti hasilnya menjadi <b>Terjawab</b> setelah selesai.</li>
+            </ol>
+            <h3>Mengunduh rekap</h3>
+            <ul>
+              <li>Pilih bulan atau tahunnya di <b>Rekap untuk</b>.</li>
+              <li><b>Cetak atau simpan PDF</b> untuk laporan. <b>Unduh rekap (CSV)</b> berisi jumlah per topik, asal tamu, hasil, dan petugas. <b>Unduh daftar (CSV)</b> berisi satu baris per layanan. Berkas CSV bisa dibuka di Excel.</li>
+              <li>Catatan yang salah masuk hanya bisa dihapus oleh pengelola PINTU.</li>
+            </ul>
+            <p class="pd-tip">Jangan menulis nama, nomor telepon, atau email tamu di kolom catatan. Nilai dari tamu bukan IKM (Indeks Kepuasan Masyarakat) resmi, karena IKM punya unsur dan cara hitung sendiri.</p>
+          </section>
+          <section id="pd-latihan">
+            <h2>Latihan mitra</h2>
+            <p>Mitra berlatih wawancara di PINTAR Kukar lewat kasus lapangan, tanpa akun. Pegawai membuat kelasnya dan membaca hasilnya di halaman <a href="#/latihan">Latihan mitra</a>.</p>
+            <h3>Membuat kelas</h3>
+            <ol>
+              <li>Klik <b>Buat kelas</b>, lalu beri nama, misalnya <i>Pelatihan Sakernas Februari 2027</i>. Mitra melihat nama ini.</li>
+              <li>Centang modulnya: Dasar wawancara, Sakernas, Susenas, atau Ubinan dan KSA. Boleh lebih dari satu, tetapi tidak bisa diubah setelah kelas jadi.</li>
+            </ol>
+            <h3>Membagikan ke mitra</h3>
+            <ul>
+              <li><b>Salin pesan undangan</b> menyiapkan pesan WhatsApp yang sudah berisi tautan dan kode kelas. <b>Salin tautan</b> hanya menyalin alamatnya.</li>
+              <li>Minta mitra menulis nama lengkap. Nama yang sama digabung menjadi satu orang.</li>
+              <li><b>Tutup</b> kelas kalau pelatihannya selesai. Tautannya tidak bisa dipakai lagi, hasilnya tetap tersimpan, dan kelasnya bisa dibuka lagi.</li>
+            </ul>
+            <h3>Membaca hasil</h3>
+            <ul>
+              <li><b>Siap</b> berarti skor terakhir di semua modul sudah 80 atau lebih. <b>Perlu ulang</b> berarti ada modul yang skornya di bawah 80. <b>Belum lengkap</b> berarti ada modul yang belum dikerjakan.</li>
+              <li><b>Yang paling sering salah</b> mengurutkan konsep yang perlu dibahas lagi saat briefing.</li>
+              <li>Klik nama mitra untuk melihat riwayat latihannya. <b>Unduh CSV</b> menyimpan hasil satu kelas.</li>
+              <li>Mitra yang belum pernah mengirim hasil tidak muncul, jadi cocokkan dengan daftar peserta.</li>
+            </ul>
+            <p class="pd-tip">Angka 80 adalah pilihan kantor untuk menandai siapa yang perlu latihan lagi, bukan aturan resmi BPS.</p>
+          </section>
           <section id="pd-kelola">
             <h2>Untuk pengelola</h2>
             <p>Akun berperan <b>pengelola</b> atau <b>admin</b> punya tombol <b>Kelola</b> (ikon pensil) di kanan atas. Saat Kelola aktif:</p>
@@ -420,15 +526,16 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="assets/js/config.js?v=20270103a"></script>
-<script src="assets/js/kanal.js?v=20270103a"></script>
-<script src="assets/js/dls.js?v=20270103a"></script>
-<script src="assets/js/evaluasi.js?v=20270103a"></script>
-<script src="assets/js/bersama.js?v=20270103a"></script>
-<script src="assets/js/kenali.js?v=20270103a"></script>
-<script src="assets/js/xlsx-mini.js?v=20270103a"></script>
-<script src="assets/js/jalur.js?v=20270103a"></script>
-<script src="assets/js/cari.js?v=20270103a"></script>
-<script src="assets/js/app.js?v=20270103a"></script>
+<script src="assets/js/config.js?v=20270104a"></script>
+<script src="assets/js/kanal.js?v=20270104a"></script>
+<script src="assets/js/dls.js?v=20270104a"></script>
+<script src="assets/js/evaluasi.js?v=20270104a"></script>
+<script src="assets/js/bersama.js?v=20270104a"></script>
+<script src="assets/js/kenali.js?v=20270104a"></script>
+<script src="assets/js/xlsx-mini.js?v=20270104a"></script>
+<script src="assets/js/jalur.js?v=20270104a"></script>
+<script src="assets/js/cari.js?v=20270104a"></script>
+<script src="assets/js/hari-ini.js?v=20270104a"></script>
+<script src="assets/js/app.js?v=20270104a"></script>
 </body>
 </html>
