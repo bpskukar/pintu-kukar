@@ -1121,6 +1121,9 @@ tr.pj-lewat td.pj-tgl { color: var(--bad); }
 .ps-tautan { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dlg-isi ol { margin: 6px 0 4px; padding-left: 20px; } .dlg-isi ol li { margin: 4px 0; }
 .nav-pendek { display: none; }
+@media (min-width: 761px) { #tautan-main { display: none; } }
+@media (min-width: 1181px) { .nav .nav-panjang { display: none; } .nav .nav-pendek { display: inline; } .merek-teks small, .akun-nama { display: none; } .nav a { padding: 8px 11px; } }
+@media (min-width: 761px) and (max-width: 1240px) { .nav a { padding: 8px 8px; } .merek-teks strong { font-size: 17px; } }
 @media (max-width: 1180px) { .nav .nav-panjang { display: none; } .nav .nav-pendek { display: inline; } }
 @media (max-width: 1000px) { .nav a { padding: 8px 6px; } }
 @media (max-width: 900px) { .nav a { padding: 8px 4px; font-size: 13px; } .kepala-baris { gap: 8px; } }
